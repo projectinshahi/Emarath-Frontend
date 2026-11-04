@@ -1,5 +1,5 @@
 import { apiGet } from "@/lib/api-client";
-import { env } from "@/lib/env";
+import { downloadCsv } from "@/lib/download";
 import type { ListResult } from "@/types";
 
 /** An assignee reference, mirroring the backend `TodayLeadsAgentRef`. */
@@ -128,17 +128,14 @@ export function fetchTodayLeadsSummary(
 }
 
 /**
- * Triggers the CSV download for the current filters (AC5). A plain anchor navigation streams
- * the attachment straight to disk (cookies ride along, so the server applies the caller's
- * role scope) — the same mechanism the Leads export uses. Never a client-side dump.
+ * Downloads the CSV for the current filters (AC5). Fetched through the API client, so an
+ * expired session is refreshed and a refused export throws an `ApiError` the report shows;
+ * the server applies the caller's role scope. Never a client-side dump.
  */
-export function downloadTodayLeadsExport(filters: TodayLeadsFilters): void {
+export function downloadTodayLeadsExport(
+  filters: TodayLeadsFilters,
+): Promise<void> {
   const params = new URLSearchParams();
   appendFilters(params, filters);
-  const anchor = document.createElement("a");
-  anchor.href = `${env.apiBaseUrl}/reports/leads/today/export?${params.toString()}`;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  return downloadCsv("/reports/leads/today/export", params, "today-leads");
 }

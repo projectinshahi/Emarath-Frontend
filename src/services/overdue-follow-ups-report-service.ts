@@ -1,5 +1,5 @@
 import { apiGet } from "@/lib/api-client";
-import { env } from "@/lib/env";
+import { downloadCsv } from "@/lib/download";
 import type { ListResult } from "@/types";
 
 export type FollowUpType = "CALL" | "MEETING" | "TASK";
@@ -121,19 +121,18 @@ export function fetchOverdueFollowUpsSummary(
 }
 
 /**
- * Triggers the CSV download for the current filters. A plain anchor navigation streams the
- * attachment straight to disk (cookies ride along, so the server applies the caller's role scope)
- * — the same mechanism the Leads/Lost Leads exports use. Never a client-side dump.
+ * Downloads the CSV for the current filters. Fetched through the API client, so an
+ * expired session is refreshed and a refused export throws an `ApiError` the report shows;
+ * the server applies the caller's role scope. Never a client-side dump.
  */
 export function downloadOverdueFollowUpsExport(
   filters: OverdueFollowUpsFilters,
-): void {
+): Promise<void> {
   const params = new URLSearchParams();
   appendFilters(params, filters);
-  const anchor = document.createElement("a");
-  anchor.href = `${env.apiBaseUrl}/reports/follow-ups/overdue/export?${params.toString()}`;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  return downloadCsv(
+    "/reports/follow-ups/overdue/export",
+    params,
+    "overdue-follow-ups",
+  );
 }

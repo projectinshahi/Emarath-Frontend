@@ -28,6 +28,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Table } from "@/components/ui/Table";
 import { ResponsiveTableContainer } from "@/components/layout/ResponsiveTableContainer";
 import { useListData, type ListDataSource } from "@/hooks/use-list-data";
+import { useLocalDay } from "@/hooks/use-local-day";
 import { useListQuery } from "@/hooks/use-list-query";
 import { useLookup } from "@/hooks/use-lookup";
 import { dayBoundaries } from "@/lib/day-boundaries";
@@ -105,8 +106,11 @@ export function OverdueFollowUpsReport({
     size: 100,
   });
 
-  // The overdue cutoff, in the user's own timezone — computed once, like the Activities worklist.
-  const boundaries = useMemo(() => dayBoundaries(), []);
+  // The overdue cutoff, in the user's own timezone, like the Activities worklist: `day` is what
+  // recomputes it at midnight; dayBoundaries reads the clock itself.
+  const day = useLocalDay();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const boundaries = useMemo(() => dayBoundaries(), [day]);
 
   // Assignable agents come from the shared lookup endpoint; pipelines from the lookup cache.
   const [agents, setAgents] = useState<OverdueFollowUpsAgentRef[]>([]);

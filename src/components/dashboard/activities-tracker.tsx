@@ -247,6 +247,11 @@ export function ActivitiesTracker() {
           total: result.total,
         });
         setFailed(null);
+        // Completing or deleting the last row of a later page leaves that page past the end,
+        // and with one page left the pager hides itself, stranding the user on "No
+        // activities". Step back to the last real page, as the Leads list does.
+        const lastPage = Math.max(1, Math.ceil(result.total / pageSize));
+        if (page > lastPage) setPage(lastPage);
       })
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;

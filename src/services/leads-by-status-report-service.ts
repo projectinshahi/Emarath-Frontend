@@ -1,6 +1,6 @@
 import { apiGet } from "@/lib/api-client";
+import { downloadCsv } from "@/lib/download";
 import { keyRange } from "@/lib/date-time-range";
-import { env } from "@/lib/env";
 import type { LeadListItem } from "@/services/leads-service";
 import type { ListResult } from "@/types";
 
@@ -223,19 +223,18 @@ export function fetchLeadsByStatusFilterOptions(
 }
 
 /**
- * Triggers the CSV download for the current filters (AC5). A plain anchor navigation streams
- * the attachment straight to disk (cookies ride along, so the server applies the caller's
- * role scope) — the same mechanism the Leads export uses. Never a client-side dump.
+ * Downloads the CSV for the current filters (AC5). Fetched through the API client, so an
+ * expired session is refreshed and a refused export throws an `ApiError` the report shows;
+ * the server applies the caller's role scope. Never a client-side dump.
  */
 export function downloadLeadsByStatusExport(
   filters: LeadsByStatusFilters,
-): void {
+): Promise<void> {
   const params = new URLSearchParams();
   appendFilters(params, filters);
-  const anchor = document.createElement("a");
-  anchor.href = `${env.apiBaseUrl}/reports/leads/by-status/export?${params.toString()}`;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  return downloadCsv(
+    "/reports/leads/by-status/export",
+    params,
+    "leads-by-status",
+  );
 }

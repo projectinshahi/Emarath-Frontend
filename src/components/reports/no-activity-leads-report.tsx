@@ -30,6 +30,7 @@ import { ResponsiveTableContainer } from "@/components/layout/ResponsiveTableCon
 import { TOOLBAR_BUTTON_CLASS } from "@/components/layout/Toolbar/toolbar-button";
 import { useColumnPrefs } from "@/hooks/use-column-prefs";
 import { useListData, type ListDataSource } from "@/hooks/use-list-data";
+import { useLocalDay } from "@/hooks/use-local-day";
 import { useListQuery } from "@/hooks/use-list-query";
 import { useLookup } from "@/hooks/use-lookup";
 import { cn } from "@/lib/cn";
@@ -294,6 +295,7 @@ export function NoActivityLeadsReport({
     [periodKey],
   );
 
+  const day = useLocalDay();
   const filters: NoActivityFilters = useMemo(
     () => ({
       from: periodFrom(
@@ -304,7 +306,9 @@ export function NoActivityLeadsReport({
       pipeline: pipelineKey || undefined,
       unassigned: unassignedOnly || undefined,
     }),
-    [periodKey, sourceValues, agentIds, pipelineKey, unassignedOnly],
+    // `day` recomputes the period's start at midnight; periodFrom reads the clock itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [day, periodKey, sourceValues, agentIds, pipelineKey, unassignedOnly],
   );
 
   const dataSource: ListDataSource<Row> = useCallback(

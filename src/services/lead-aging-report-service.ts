@@ -1,5 +1,5 @@
 import { apiGet } from "@/lib/api-client";
-import { env } from "@/lib/env";
+import { downloadCsv } from "@/lib/download";
 import type { ListResult, SortState } from "@/types";
 
 /** The bucket a lead's age falls in, given the caller's thresholds. */
@@ -151,17 +151,14 @@ export function fetchLeadAgingDetailed(
 }
 
 /**
- * Triggers the CSV download for the current filters. A plain anchor navigation streams the
- * attachment straight to disk (cookies ride along, so the server applies the caller's role
- * scope) — the same mechanism the Leads export uses. Never a client-side dump.
+ * Downloads the CSV for the current filters. Fetched through the API client, so an
+ * expired session is refreshed and a refused export throws an `ApiError` the report shows;
+ * the server applies the caller's role scope. Never a client-side dump.
  */
-export function downloadLeadAgingExport(filters: LeadAgingFilters): void {
+export function downloadLeadAgingExport(
+  filters: LeadAgingFilters,
+): Promise<void> {
   const params = new URLSearchParams();
   appendFilters(params, filters);
-  const anchor = document.createElement("a");
-  anchor.href = `${env.apiBaseUrl}/reports/leads/aging/export?${params.toString()}`;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  return downloadCsv("/reports/leads/aging/export", params, "lead-aging");
 }

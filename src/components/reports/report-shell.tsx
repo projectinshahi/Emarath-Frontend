@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +12,7 @@ import {
   IconReportAnalytics,
   IconTable,
 } from "@tabler/icons-react";
+import { apiReason } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { Card } from "@/components/ui/Card";
 import { Dropdown, type DropdownItem } from "@/components/ui/Dropdown";
@@ -23,6 +25,7 @@ import { TOOLBAR_BUTTON_CLASS } from "@/components/layout/Toolbar/toolbar-button
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Loading } from "@/components/ui/Loading";
+import { useToast } from "@/components/ui/Toast";
 import type { ReportCategory, ReportDefinition } from "./report-registry";
 
 export type ReportViewMode = "summary" | "detailed";
@@ -63,11 +66,14 @@ export interface ReportShellProps {
    * and legend). Opt-in: without it the shell is the single column every other report renders.
    */
   aside?: React.ReactNode;
-  /** Runs the export for the current view. Omit to disable the Export control. */
-  onExport?: () => void;
+  /**
+   * Runs the export for the current view. Omit to disable the Export control. While a returned
+   * promise is pending the control is disabled; a rejection is shown as a toast with the
+   * server's reason.
+   */
+  onExport?: () => void | Promise<void>;
   /** Drops the Export control entirely — for a reference whose toolbar has none. */
   hideExport?: boolean;
-  exporting?: boolean;
   state: ReportState;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -181,7 +187,6 @@ export function ReportShell({
   chart,
   aside,
   onExport,
-  exporting = false,
   hideExport = false,
   bare = false,
   noWrap = false,
@@ -192,6 +197,26 @@ export function ReportShell({
   onRetry,
   children,
 }: ReportShellProps) {
+  const { toast } = useToast();
+  const [exporting, setExporting] = useState(false);
+  const runExport =
+    onExport &&
+    (async () => {
+      setExporting(true);
+      try {
+        await onExport();
+      } catch (error) {
+        toast({
+          title: "Couldn’t export the report",
+          description:
+            apiReason(error) ?? "Something went wrong. Please try again.",
+          tone: "danger",
+        });
+      } finally {
+        setExporting(false);
+      }
+    });
+
   const toolbar = (
     <Toolbar
       className={cn(bare ? "px-0.5" : "p-4", noWrap && "flex-nowrap")}
@@ -203,8 +228,9 @@ export function ReportShell({
           {!hideExport && (
             <button
               type="button"
-              onClick={onExport}
-              disabled={!onExport || exporting}
+              onClick={runExport}
+              disabled={!runExport || exporting}
+              aria-busy={exporting}
               className={cn(
                 TOOLBAR_BUTTON_CLASS,
                 "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
@@ -277,8 +303,9 @@ export function ReportShell({
             {toolbarActions}
             <button
               type="button"
-              onClick={onExport}
-              disabled={!onExport || exporting}
+              onClick={runExport}
+              disabled={!runExport || exporting}
+              aria-busy={exporting}
               className={cn(
                 TOOLBAR_BUTTON_CLASS,
                 "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",

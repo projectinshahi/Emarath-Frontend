@@ -1,5 +1,5 @@
 import { apiGet } from "@/lib/api-client";
-import { env } from "@/lib/env";
+import { downloadCsv } from "@/lib/download";
 import type { ListResult, SortState } from "@/types";
 
 /** The five metric cards, mirroring `LeadFirstResponseKpis`. */
@@ -123,19 +123,18 @@ export function fetchLeadFirstResponseRecords(
 }
 
 /**
- * Triggers the CSV download for the current filters. A plain anchor navigation streams the
- * attachment straight to disk (cookies ride along, so the server applies the caller's role
- * scope) — the same mechanism the Leads export uses. Never a client-side dump.
+ * Downloads the CSV for the current filters. Fetched through the API client, so an
+ * expired session is refreshed and a refused export throws an `ApiError` the report shows;
+ * the server applies the caller's role scope. Never a client-side dump.
  */
 export function downloadLeadFirstResponseExport(
   filters: LeadFirstResponseFilters,
-): void {
+): Promise<void> {
   const params = new URLSearchParams();
   appendFilters(params, filters);
-  const anchor = document.createElement("a");
-  anchor.href = `${env.apiBaseUrl}/reports/leads/first-response/export?${params.toString()}`;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  return downloadCsv(
+    "/reports/leads/first-response/export",
+    params,
+    "lead-first-response",
+  );
 }

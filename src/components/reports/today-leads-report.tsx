@@ -34,6 +34,7 @@ import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { stageColorClasses } from "@/lib/stage-palette";
 import { useListData, type ListDataSource } from "@/hooks/use-list-data";
+import { useLocalDay } from "@/hooks/use-local-day";
 import { useListQuery } from "@/hooks/use-list-query";
 import {
   fetchLeadFilterOptions,
@@ -293,6 +294,7 @@ export function TodayLeadsReport({
     [periodKey],
   );
 
+  const day = useLocalDay();
   const filters: TodayLeadsFilters = useMemo(
     () => ({
       from: periodFrom(
@@ -302,7 +304,9 @@ export function TodayLeadsReport({
       agent: agentIds,
       pipeline: pipelineKey || undefined,
     }),
-    [periodKey, sourceValues, agentIds, pipelineKey],
+    // `day` recomputes the period's start at midnight; periodFrom reads the clock itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [day, periodKey, sourceValues, agentIds, pipelineKey],
   );
 
   /** Pipelines come from the shared lookup the New Lead form and the board already use. */
