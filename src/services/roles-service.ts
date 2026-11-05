@@ -12,6 +12,8 @@ export interface RoleNode {
   id: string;
   name: string;
   baseRole: UserRole;
+  /** A built-in role (ADR-0101): it keeps its access level and cannot be deleted; renaming is fine. */
+  builtIn: boolean;
   parentId: string | null;
   position: number;
   level: number;

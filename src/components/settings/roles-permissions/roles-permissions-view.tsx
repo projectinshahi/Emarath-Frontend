@@ -99,6 +99,21 @@ export function RolesPermissionsView() {
   const tree = useMemo(() => (rows ? buildRoleTree(rows) : []), [rows]);
   const isLoading = rows === null && !failed;
 
+  // ADR-0101: the API refuses a new access level for a built-in role or a role someone holds;
+  // the form says so up front instead of letting the save fail.
+  const baseLockedReason = (() => {
+    const role = form?.mode === "edit" ? form.role : null;
+    if (!role) return null;
+    if (role.builtIn) {
+      return "Built-in roles keep their access level. You can rename this role, or add a custom role for a different access level.";
+    }
+    if (role.assignedCount > 0) {
+      const people = `${role.assignedCount} team member${role.assignedCount === 1 ? "" : "s"}`;
+      return `Assigned to ${people}, so the access level can't change while they hold it. Move them to another role first; their access is never changed automatically.`;
+    }
+    return null;
+  })();
+
   const message = (error: unknown, fallback: string) =>
     error instanceof ApiError ? (error.messages[0] ?? error.message) : fallback;
 
@@ -383,12 +398,13 @@ export function RolesPermissionsView() {
             label="Access Level"
             htmlFor="role-base"
             required
-            hint="The permission level this role grants."
+            hint={baseLockedReason ?? "The permission level this role grants."}
           >
             <Select
               id="role-base"
               value={form?.baseRole ?? "SALES_AGENT"}
               options={BASE_ROLE_OPTIONS}
+              disabled={baseLockedReason !== null}
               onChange={(event) =>
                 setForm((prev) =>
                   prev

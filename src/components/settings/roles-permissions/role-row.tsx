@@ -5,6 +5,7 @@ import {
   IconChevronUp,
   IconGripVertical,
   IconInfoCircle,
+  IconLock,
   IconPencil,
   IconPlus,
   IconTrash,
@@ -148,6 +149,18 @@ export function RoleRow({
           {node.name}
         </span>
 
+        {/* ADR-0101: a built-in keeps its access level and cannot be deleted. Icon only on a
+            phone, so the role name keeps its room. */}
+        {node.builtIn && (
+          <span
+            title="Built-in role"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gray-100 px-1.5 py-1 text-xs font-medium text-gray-700 sm:px-2.5"
+          >
+            <IconLock size={12} stroke={2} aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Built-in</span>
+          </span>
+        )}
+
         <span
           aria-hidden="true"
           className="h-5 w-px shrink-0 bg-ink-muted/30"
@@ -193,12 +206,18 @@ export function RoleRow({
             </button>
           </Tooltip>
 
-          <Tooltip content="Delete">
+          {/* The disabled button ignores the pointer, so hovering it still opens the reason. */}
+          <Tooltip
+            content={
+              node.builtIn ? "Built-in roles can't be deleted" : "Delete"
+            }
+          >
             <button
               type="button"
               aria-label={`Delete ${node.name}`}
+              disabled={node.builtIn}
               onClick={() => onDelete(node)}
-              className="focus-ring flex size-7 items-center justify-center rounded-control text-ink-muted transition-colors duration-(--duration-shell) ease-shell hover:bg-surface hover:text-danger"
+              className="focus-ring flex size-7 items-center justify-center rounded-control text-ink-muted transition-colors duration-(--duration-shell) ease-shell hover:bg-surface hover:text-danger disabled:pointer-events-none disabled:opacity-40"
             >
               <IconTrash size={16} stroke={1.75} aria-hidden="true" />
             </button>
