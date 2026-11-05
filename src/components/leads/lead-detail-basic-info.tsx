@@ -44,7 +44,8 @@ export type LeadBasicInfoActions = {
   onWhatsapp: () => void;
   onEmail: () => void;
   onEdit: () => void;
-  onDelete: () => void;
+  /** Opens the delete confirmation; omit to hide Delete (the admin only, ADR-0100). */
+  onDelete?: () => void;
   /** Opens the lead's activity timeline. */
   onTimeline: () => void;
   /** Opens the Manage Fields panel for this section. */
@@ -209,17 +210,19 @@ export function LeadDetailBasicInfo({
             </button>
           </Tooltip>
 
-          <Tooltip content={locked ?? "Delete"}>
-            <button
-              type="button"
-              aria-label="Delete"
-              disabled={locked !== null}
-              onClick={actions.onDelete}
-              className={cn(ACTION_CLASS, "hover:text-danger")}
-            >
-              <IconTrash size={18} stroke={1.75} aria-hidden="true" />
-            </button>
-          </Tooltip>
+          {actions.onDelete && (
+            <Tooltip content={locked ?? "Delete"}>
+              <button
+                type="button"
+                aria-label="Delete"
+                disabled={locked !== null}
+                onClick={actions.onDelete}
+                className={cn(ACTION_CLASS, "hover:text-danger")}
+              >
+                <IconTrash size={18} stroke={1.75} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          )}
         </div>
       </div>
 

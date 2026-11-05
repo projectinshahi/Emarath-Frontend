@@ -159,6 +159,8 @@ export function LeadsListView({
   // Reassignment is a managers-and-admins tool (AUTH-02.2); hide its triggers otherwise.
   // The backend @Roles() gate is the real block — this just keeps the UI honest.
   const canReassign = can(user?.role, "reassignLeads");
+  // Deleting a lead is the admin's alone (ADR-0100); the backend refuses anyone else.
+  const canDelete = can(user?.role, "deleteRecords");
 
   // The tags the row Tags picker offers (LEAD-12.1 AC1): the existing tags this user may
   // select (Tag Permissions, ADR-0091), not the whole catalogue. A tag already on a row that
@@ -681,6 +683,7 @@ export function LeadsListView({
     pendingId: rowPending?.id ?? null,
     pendingAction: rowPending?.action ?? null,
     canReassign,
+    canDelete,
   };
 
   // Inline status change (LEAD-11.1, from lead-status.mp4). The badge dropdown picks
@@ -1112,6 +1115,7 @@ export function LeadsListView({
             onNewFollowUp: (lead) => setFollowUpTarget(lead),
             onCompleteFollowUp: (activity) => setCompleteTarget(activity),
             canReassign,
+            canDelete,
           }}
         />
       )}
@@ -1151,6 +1155,7 @@ export function LeadsListView({
           onDelete={confirmDelete.open}
           busy={bulkBusy}
           canReassign={canReassign}
+          canDelete={canDelete}
         />
       )}
 

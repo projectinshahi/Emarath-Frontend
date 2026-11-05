@@ -32,6 +32,9 @@ import type { UserRole } from "./roles";
  *     actually enforces it.
  *   • exportLogistics — download the QC-verified orders for the delivery partner (3PL-01): the
  *     roles that dispatch. Mirrors the backend's EXPORT_ROLES, which is what actually enforces it.
+ *   • deleteRecords — permanently delete a lead (single or bulk) or delete a follow-up: the admin
+ *     only (client "CRM Users and Permissions" §4, ADR-0100). Mirrors the backend's
+ *     RECORD_DELETE_ROLES, which is what actually enforces it; everyone else archives.
  * Every other role/menu mapping is unresolved (awaiting Product Owner) and deliberately
  * absent, so nothing here restricts a surface the business has not signed off.
  */
@@ -44,7 +47,8 @@ export type Capability =
   | "manageStages"
   | "beAssignedLeads"
   | "moveLeadPipelines"
-  | "exportLogistics";
+  | "exportLogistics"
+  | "deleteRecords";
 
 const MANAGERS_AND_ADMINS: readonly UserRole[] = [
   "SUPERADMIN",
@@ -75,6 +79,7 @@ const CAPABILITY_ROLES: Record<Capability, readonly UserRole[]> = {
   beAssignedLeads: ["SALES_AGENT", "SALES_MANAGER", "CUSTOMER_SERVICE_AGENT"],
   moveLeadPipelines: MANAGERS_AND_ADMINS,
   exportLogistics: ["SUPERADMIN", "LOGISTICS_MANAGER", "LOGISTICS_EXECUTIVE"],
+  deleteRecords: ["SUPERADMIN"],
 };
 
 /** True when the role holds the capability. Unknown/absent role holds nothing (fail-closed). */

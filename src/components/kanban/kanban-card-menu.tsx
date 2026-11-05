@@ -155,16 +155,21 @@ export function KanbanCardMenu({ lead }: { lead: LeadListItem }) {
       icon: IconArchive,
       onSelect: () => actions.onArchive(lead),
     },
-    {
-      kind: "item",
-      id: "delete",
-      label: "Delete",
-      icon: IconTrash,
-      onSelect: () => actions.onDelete(lead),
-      disabled: locked !== null,
-      hint: locked ?? undefined,
-      danger: true,
-    },
+    // The admin only (ADR-0100); the backend refuses anyone else.
+    ...(can(user?.role, "deleteRecords")
+      ? [
+          {
+            kind: "item",
+            id: "delete",
+            label: "Delete",
+            icon: IconTrash,
+            onSelect: () => actions.onDelete(lead),
+            disabled: locked !== null,
+            hint: locked ?? undefined,
+            danger: true,
+          } satisfies Row,
+        ]
+      : []),
   ];
 
   return (

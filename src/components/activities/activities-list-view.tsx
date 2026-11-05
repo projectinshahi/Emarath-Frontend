@@ -283,6 +283,8 @@ export function ActivitiesListView() {
   // and WhatsApp composers for its row actions.
   const { user } = useAuth();
   const canReassign = can(user?.role, "reassignLeads");
+  // Deleting a follow-up or a lead is the admin's alone (ADR-0100); the backend refuses others.
+  const canDelete = can(user?.role, "deleteRecords");
   const [detailLead, setDetailLead] = useState<LeadListItem | null>(null);
   const [detailRefresh, setDetailRefresh] = useState(0);
   const [leadEmail, setLeadEmail] = useState<LeadListItem | null>(null);
@@ -779,6 +781,7 @@ export function ActivitiesListView() {
         overdueBefore: overdueBefore ?? boundaries.todayStart,
         pendingId: pending?.id ?? null,
         pendingAction: pending?.action ?? null,
+        canDelete,
       }}
     >
       <LeadDetailProvider value={{ onOpen: setDetailLead }}>
@@ -909,12 +912,16 @@ export function ActivitiesListView() {
               Icon: IconListCheck,
               onClick: () => setBulkAction("complete"),
             },
-            {
-              key: "delete",
-              label: "Delete",
-              Icon: IconTrash,
-              onClick: () => setBulkAction("delete"),
-            },
+            ...(canDelete
+              ? [
+                  {
+                    key: "delete",
+                    label: "Delete",
+                    Icon: IconTrash,
+                    onClick: () => setBulkAction("delete"),
+                  },
+                ]
+              : []),
           ]}
         />
       )}
@@ -986,6 +993,7 @@ export function ActivitiesListView() {
             onCompleteFollowUp: (activity) =>
               void handleCompleteFollowUp(activity.id),
             canReassign,
+            canDelete,
           }}
         />
       )}

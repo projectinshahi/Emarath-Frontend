@@ -13,6 +13,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useToast } from "@/components/ui/Toast";
+import { useAuth } from "@/components/auth/auth-context";
 import { LeadDetailBasicInfo } from "@/components/leads/lead-detail-basic-info";
 import { LeadDuplicateNotice } from "@/components/leads/lead-duplicate-notice";
 import { LeadDetailFollowUps } from "@/components/leads/lead-detail-followups";
@@ -48,6 +49,7 @@ import { LeadFormDrawer } from "@/components/leads/lead-form-drawer";
 import { LeadNoteDrawer } from "@/components/leads/lead-note-drawer";
 import { LeadWhatsappDrawer } from "@/components/leads/lead-whatsapp-drawer";
 import { CONVERTED_STATUS } from "@/components/leads/lead-row-actions";
+import { can } from "@/constants/permissions";
 import { ApiError, apiReason } from "@/lib/api-client";
 import { whatsappUrl } from "@/lib/whatsapp";
 import {
@@ -149,6 +151,9 @@ export function LeadDetailView({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const { user } = useAuth();
+  // Deleting a lead is the admin's alone (ADR-0100); the backend refuses anyone else.
+  const canDelete = can(user?.role, "deleteRecords");
 
   // The lead and the timeline are each tagged with the key they answer and only
   // count when that key is current — no state is set synchronously in an effect, and
@@ -604,7 +609,7 @@ export function LeadDetailView({
             onWhatsapp: () => setWaOpen(true),
             onEmail: () => setEmailOpen(true),
             onEdit: () => void openEdit(),
-            onDelete: () => setDeleteOpen(true),
+            onDelete: canDelete ? () => setDeleteOpen(true) : undefined,
             onTimeline: () => setTimelineOpen(true),
             onManageFields: () => setManageFieldsOpen(true),
             // The reference shows the tag control on the Today Leads page; other

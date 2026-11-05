@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { useAuth } from "@/components/auth/auth-context";
 import {
   ActivityRowActions,
   ActivityRowProvider,
@@ -17,6 +18,7 @@ import { TYPE_LABEL } from "@/components/activities/activity-form-parts";
 import { CustomerNameLink } from "@/components/leads/customer-name-link";
 import { LeadEmailDrawer } from "@/components/leads/lead-email-drawer";
 import { LeadWhatsappDrawer } from "@/components/leads/lead-whatsapp-drawer";
+import { can } from "@/constants/permissions";
 import { DEFAULT_PAGE_SIZE } from "@/constants/table";
 import { isAbortError } from "@/lib/api-client";
 import { rescheduledEnd } from "@/lib/date-time-range";
@@ -195,6 +197,9 @@ const SKELETON_HEIGHT_CLASS = "h-[592px]";
  */
 export function ActivitiesTracker() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  // Deleting a follow-up is the admin's alone (ADR-0100); the backend refuses others.
+  const canDelete = can(user?.role, "deleteRecords");
   const [group, setGroup] = useState<ActivityTrackerGroup>("overdue");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -395,6 +400,7 @@ export function ActivitiesTracker() {
                 overdueBefore: dayBoundaries().todayStart,
                 pendingId: pending?.id ?? null,
                 pendingAction: pending?.action ?? null,
+                canDelete,
               }}
             >
               <DashboardTable

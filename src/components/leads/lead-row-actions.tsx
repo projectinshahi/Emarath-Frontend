@@ -85,6 +85,8 @@ type RowActionsContextValue = {
   pendingAction: RowActionKind | null;
   /** Managers/admins only see the Reassign control (AUTH-02.2). */
   canReassign: boolean;
+  /** Only the admin sees the Delete control (ADR-0100). */
+  canDelete: boolean;
 };
 
 const RowActionsContext = createContext<RowActionsContextValue | null>(null);
@@ -242,27 +244,30 @@ export function LeadRowActions({ lead }: { lead: LeadListItem }) {
         </button>
       </Tooltip>
 
-      {/* Delete — single-lead hard delete (LEAD-10.1 API), confirmed first. Off while the
-          lead has a Logistics order, which the server keeps (409); the tooltip says why. */}
-      <Tooltip content={locked ?? "Delete"}>
-        <IconButton
-          aria-label="Delete"
-          disabled={busy || locked !== null}
-          onClick={() => ctx?.onDelete(lead)}
-          tone="danger"
-        >
-          {pending === "delete" ? (
-            <IconLoader2
-              size={18}
-              stroke={1.75}
-              className="animate-spin"
-              aria-hidden="true"
-            />
-          ) : (
-            <IconTrash size={18} stroke={1.75} aria-hidden="true" />
-          )}
-        </IconButton>
-      </Tooltip>
+      {/* Delete — single-lead hard delete (LEAD-10.1 API), confirmed first; the admin only
+          (ADR-0100). Off while the lead has a Logistics order, which the server keeps (409);
+          the tooltip says why. */}
+      {ctx?.canDelete && (
+        <Tooltip content={locked ?? "Delete"}>
+          <IconButton
+            aria-label="Delete"
+            disabled={busy || locked !== null}
+            onClick={() => ctx.onDelete(lead)}
+            tone="danger"
+          >
+            {pending === "delete" ? (
+              <IconLoader2
+                size={18}
+                stroke={1.75}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <IconTrash size={18} stroke={1.75} aria-hidden="true" />
+            )}
+          </IconButton>
+        </Tooltip>
+      )}
     </span>
   );
 }

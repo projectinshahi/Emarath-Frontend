@@ -87,6 +87,8 @@ export type LeadDetailActions = {
   onCompleteFollowUp: (activity: LeadActivity) => void;
   /** Managers/admins only see Reassign (AUTH-02.2). */
   canReassign: boolean;
+  /** Only the admin sees Delete (ADR-0100). */
+  canDelete: boolean;
 };
 
 type LeadDetailDrawerProps = {
@@ -259,19 +261,22 @@ export function LeadDetailDrawer({
           </Tooltip>
         )}
 
-        {/* Off while a Logistics order keeps the lead (the server refuses, 409). */}
-        <Tooltip content={orderLockReason(lead.logisticsOrder) ?? "Delete"}>
-          <IconButton
-            size="xl"
-            variant="outline"
-            aria-label="Delete"
-            disabled={Boolean(lead.logisticsOrder)}
-            onClick={() => actions.onDelete(lead)}
-            tone="danger"
-          >
-            <IconTrash size={18} stroke={1.75} aria-hidden="true" />
-          </IconButton>
-        </Tooltip>
+        {/* The admin only (ADR-0100). Off while a Logistics order keeps the lead (the server
+            refuses, 409). */}
+        {actions.canDelete && (
+          <Tooltip content={orderLockReason(lead.logisticsOrder) ?? "Delete"}>
+            <IconButton
+              size="xl"
+              variant="outline"
+              aria-label="Delete"
+              disabled={Boolean(lead.logisticsOrder)}
+              onClick={() => actions.onDelete(lead)}
+              tone="danger"
+            >
+              <IconTrash size={18} stroke={1.75} aria-hidden="true" />
+            </IconButton>
+          </Tooltip>
+        )}
       </span>
     </header>
   );

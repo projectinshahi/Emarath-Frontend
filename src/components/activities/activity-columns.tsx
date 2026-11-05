@@ -66,6 +66,8 @@ type RowContextValue = {
   /** The row with an action in flight, and which — disables it and spins the icon. */
   pendingId: string | null;
   pendingAction: RowActionKind | null;
+  /** Only the admin sees Delete (ADR-0100). */
+  canDelete: boolean;
 };
 
 const RowContext = createContext<RowContextValue | null>(null);
@@ -264,7 +266,7 @@ function CompletionControl({ row }: { row: ActivityListItem }) {
  * constraint applies identically). Edit opens the existing Edit Follow-up drawer
  * (ACT-05.1); Delete calls the scoped ACT-06.1 API — which 404s anything out of the
  * caller's scope, so a user can only act on rows they may already see (AC5). Delete
- * confirms first (AC3).
+ * confirms first (AC3), and only the admin sees it (ADR-0100).
  */
 export function ActivityRowActions({ row }: { row: ActivityListItem }) {
   const ctx = useContext(RowContext);
@@ -309,16 +311,18 @@ export function ActivityRowActions({ row }: { row: ActivityListItem }) {
         </IconButton>
       </Tooltip>
 
-      <Tooltip content="Delete" portal>
-        <IconButton
-          aria-label="Delete"
-          disabled={busy}
-          onClick={() => ctx.onRequestDelete(row)}
-          tone="danger"
-        >
-          <IconTrash size={18} stroke={1.75} aria-hidden="true" />
-        </IconButton>
-      </Tooltip>
+      {ctx.canDelete && (
+        <Tooltip content="Delete" portal>
+          <IconButton
+            aria-label="Delete"
+            disabled={busy}
+            onClick={() => ctx.onRequestDelete(row)}
+            tone="danger"
+          >
+            <IconTrash size={18} stroke={1.75} aria-hidden="true" />
+          </IconButton>
+        </Tooltip>
+      )}
     </span>
   );
 }
