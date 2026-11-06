@@ -17,7 +17,8 @@ export type UserRole =
   | "LOGISTICS_MANAGER"
   | "LOGISTICS_EXECUTIVE"
   | "ACCOUNTS_EXECUTIVE"
-  | "QC";
+  | "QC"
+  | "MIS";
 
 /** Enum value → fallback label, for accounts that predate the named-role table. */
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
@@ -30,6 +31,7 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   LOGISTICS_EXECUTIVE: "Logistics Executive",
   ACCOUNTS_EXECUTIVE: "Accounts Executive",
   QC: "QC",
+  MIS: "MIS",
 };
 
 export function userRoleLabel(role: string): string {

@@ -14,6 +14,8 @@ export const USER_ROLES = [
   "LOGISTICS_EXECUTIVE",
   "ACCOUNTS_EXECUTIVE",
   "QC",
+  // The client's MIS role (B2A / ADR-0102): holds no capability until its permissions are approved.
+  "MIS",
 ] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];

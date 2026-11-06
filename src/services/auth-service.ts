@@ -1,5 +1,6 @@
 import { apiPost } from "@/lib/api-client";
 import type { UserRole } from "@/constants/roles";
+import type { SessionPermissions } from "@/lib/module-permissions";
 
 /**
  * The authentication client (AUTH-01.6 foundation). Thin typed wrappers over the auth
@@ -15,6 +16,11 @@ export interface AuthUser {
   email: string;
   /** Backend `UserRole` value; drives role-based visibility (AUTH-02.2). */
   role: UserRole;
+  /**
+   * Module permissions (B2A / ADR-0102). Optional: a backend before B2A sends none, and holding
+   * none means nothing. Presentation only — the server enforces.
+   */
+  permissions?: SessionPermissions;
 }
 
 interface SessionResponse {

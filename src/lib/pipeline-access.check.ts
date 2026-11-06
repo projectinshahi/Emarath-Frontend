@@ -44,6 +44,7 @@ const movers: Record<UserRole, boolean> = {
   LOGISTICS_EXECUTIVE: false,
   ACCOUNTS_EXECUTIVE: false,
   QC: false,
+  MIS: false,
 };
 for (const [role, expected] of Object.entries(movers)) {
   assert.equal(can(role as UserRole, "moveLeadPipelines"), expected, role);

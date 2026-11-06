@@ -54,6 +54,7 @@ const ROLE_OPTIONS: { label: string; value: string }[] = [
       "LOGISTICS_EXECUTIVE",
       "ACCOUNTS_EXECUTIVE",
       "QC",
+      "MIS",
     ] as UserRole[]
   ).map((role) => ({ label: userRoleLabel(role), value: role })),
 ];
