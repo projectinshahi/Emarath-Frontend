@@ -50,7 +50,11 @@ import {
  */
 export function DashboardView() {
   const { user } = useAuth();
-  const canViewTeamMetrics = can(user?.role, "viewTeamMetrics");
+  const canViewTeamMetrics = can(
+    user?.role,
+    "viewTeamMetrics",
+    user?.permissionMode,
+  );
 
   return (
     <ContentContainer className="flex flex-col gap-4 p-4 lg:p-6">

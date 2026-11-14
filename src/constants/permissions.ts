@@ -1,4 +1,4 @@
-import type { UserRole } from "./roles";
+import { USER_ROLES, type UserRole } from "./roles";
 
 /**
  * Role-based capabilities (AUTH-02.2). One central map from a capability to the roles that
@@ -35,6 +35,17 @@ import type { UserRole } from "./roles";
  *   • deleteRecords — permanently delete a lead (single or bulk) or delete a follow-up: the admin
  *     only (client "CRM Users and Permissions" §4, ADR-0100). Mirrors the backend's
  *     RECORD_DELETE_ROLES, which is what actually enforces it; everyone else archives.
+ *   • viewSalesData — read the sales screens (Dashboard, Leads, Activities, Call Dashboard,
+ *     Reports, Analytics): the sales roles, and MIS read-only (R1).
+ *   • writeRecords — any control that creates, changes or removes a business record: every role
+ *     except MIS, which is read-only (client PDF §3.8, R1). Each such call is still refused by the
+ *     server on its own.
+ *   • useDocuments — the Documents area: every role except MIS (not in the client's matrix, Q-DOC).
+ *
+ * MIS (R1) is the one role whose screens follow the coordinated permission mode (P1, A1): while
+ * the session reports `shadow` (as shipped) MIS sees exactly what it saw before R1; only when it
+ * reports `enforce` does MIS get its read-only screens. This mirrors the backend, where MIS passes
+ * no route until the mode enforces.
  * Every other role/menu mapping is unresolved (awaiting Product Owner) and deliberately
  * absent, so nothing here restricts a surface the business has not signed off.
  */
@@ -48,7 +59,13 @@ export type Capability =
   | "beAssignedLeads"
   | "moveLeadPipelines"
   | "exportLogistics"
-  | "deleteRecords";
+  | "deleteRecords"
+  | "viewSalesData"
+  | "writeRecords"
+  | "useDocuments";
+
+/** The coordinated permission mode the session reports (P1): `shadow` until activation. */
+export type PermissionMode = "shadow" | "enforce";
 
 const MANAGERS_AND_ADMINS: readonly UserRole[] = [
   "SUPERADMIN",
@@ -80,12 +97,60 @@ const CAPABILITY_ROLES: Record<Capability, readonly UserRole[]> = {
   moveLeadPipelines: MANAGERS_AND_ADMINS,
   exportLogistics: ["SUPERADMIN", "LOGISTICS_MANAGER", "LOGISTICS_EXECUTIVE"],
   deleteRecords: ["SUPERADMIN"],
+  viewSalesData: SALES_ROLES,
+  writeRecords: USER_ROLES,
+  useDocuments: USER_ROLES,
 };
 
-/** True when the role holds the capability. Unknown/absent role holds nothing (fail-closed). */
+/** What MIS holds once the coordinated mode enforces (R1); in shadow it holds the map above. */
+const MIS_WHEN_ENFORCED: Partial<Record<Capability, boolean>> = {
+  viewSalesData: true,
+  viewTeamMetrics: true,
+  useLogistics: true,
+  useAccounts: true,
+  exportLogistics: true,
+  writeRecords: false,
+  useDocuments: false,
+};
+
+/** The one settings page in MIS's read-only access (client PDF: MIS Audit Logs "V X"). */
+const MIS_SETTINGS_PAGE = "/settings/users-access/audit-log";
+
+/**
+ * Whether a page lies outside MIS's read-only access once the coordinated mode enforces (R1):
+ * Kanban and the import pages (sales-only), Documents (Q-DOC), Integrations, and every settings
+ * page but the Audit Log; the Settings hub itself stays, showing only that page. False for every
+ * other role and in shadow, so no other role's pages change. The server refuses those pages' data
+ * to MIS on its own; this only keeps MIS from landing on a screen that cannot load.
+ */
+export function misPageClosed(
+  role: UserRole | null | undefined,
+  mode: PermissionMode | undefined,
+  pathname: string,
+): boolean {
+  if (role !== "MIS" || mode !== "enforce") return false;
+  const under = (prefix: string) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`);
+  if (under("/settings")) {
+    return pathname !== "/settings" && !under(MIS_SETTINGS_PAGE);
+  }
+  return ["/leads/kanban", "/leads/import", "/documents", "/integrations"].some(
+    under,
+  );
+}
+
+/**
+ * True when the role holds the capability. Unknown/absent role holds nothing (fail-closed).
+ * `mode` is the session's `permissionMode`; it changes MIS's answers only (see above).
+ */
 export function can(
   role: UserRole | null | undefined,
   capability: Capability,
+  mode?: PermissionMode,
 ): boolean {
+  if (role === "MIS" && mode === "enforce") {
+    const enforced = MIS_WHEN_ENFORCED[capability];
+    if (enforced !== undefined) return enforced;
+  }
   return role != null && CAPABILITY_ROLES[capability].includes(role);
 }

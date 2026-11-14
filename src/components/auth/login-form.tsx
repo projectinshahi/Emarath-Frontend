@@ -89,7 +89,7 @@ export function LoginForm() {
       const signedIn = await login(email.trim(), password);
       // Session cookies are set; leave the loading state on through navigation so the
       // controls stay disabled until the landing page takes over.
-      router.replace(homePath(signedIn.role));
+      router.replace(homePath(signedIn.role, signedIn.permissionMode));
     } catch (error: unknown) {
       const message =
         error instanceof ApiError

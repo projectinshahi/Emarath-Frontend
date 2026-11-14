@@ -52,7 +52,7 @@ export function LogisticsOrderDrawer({
   const { user } = useAuth();
   // The lead is sales data: the Logistics roles cannot open it (ADR-0084), so for them the
   // name stays plain text rather than a link to a page that would refuse them.
-  const canOpenLead = can(user?.role, "useSalesModules");
+  const canOpenLead = can(user?.role, "viewSalesData", user?.permissionMode);
   const title = `Order ${orderNumberLabel(order.orderNumber)}`;
   const actions = renderableActions(order.allowedActions);
 

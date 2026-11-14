@@ -285,6 +285,8 @@ export function ActivitiesListView() {
   const canReassign = can(user?.role, "reassignLeads");
   // Deleting a follow-up or a lead is the admin's alone (ADR-0100); the backend refuses others.
   const canDelete = can(user?.role, "deleteRecords");
+  // A read-only viewer (MIS once the coordinated mode enforces, R1) sees no control that writes.
+  const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
   const [detailLead, setDetailLead] = useState<LeadListItem | null>(null);
   const [detailRefresh, setDetailRefresh] = useState(0);
   const [leadEmail, setLeadEmail] = useState<LeadListItem | null>(null);
@@ -782,10 +784,11 @@ export function ActivitiesListView() {
         pendingId: pending?.id ?? null,
         pendingAction: pending?.action ?? null,
         canDelete,
+        canWrite,
       }}
     >
       <LeadDetailProvider value={{ onOpen: setDetailLead }}>
-        <LeadStatusProvider value={statusValue}>
+        <LeadStatusProvider value={canWrite ? statusValue : null}>
           <Table
             columns={visibleColumns}
             rows={displayRows}
@@ -874,14 +877,16 @@ export function ActivitiesListView() {
             <IconColumns size={18} stroke={1.75} />
             Manage Columns
           </button>
-          <button
-            type="button"
-            onClick={addFollowUp.open}
-            className={TOOLBAR_BUTTON_CLASS}
-          >
-            <IconPlus size={18} stroke={1.75} />
-            Add Follow-up
-          </button>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={addFollowUp.open}
+              className={TOOLBAR_BUTTON_CLASS}
+            >
+              <IconPlus size={18} stroke={1.75} />
+              Add Follow-up
+            </button>
+          )}
         </>
       }
       pagination={{
@@ -896,8 +901,8 @@ export function ActivitiesListView() {
       {table}
 
       {/* Workpex's floating selection bar — the shared `BulkActionBar` the Leads
-          list uses, with this module's two actions. */}
-      {selectedIds.size > 0 && (
+          list uses, with this module's two actions. Both write, so a read-only viewer has none. */}
+      {canWrite && selectedIds.size > 0 && (
         <BulkActionBar
           count={selectedIds.size}
           label={
@@ -994,6 +999,7 @@ export function ActivitiesListView() {
               void handleCompleteFollowUp(activity.id),
             canReassign,
             canDelete,
+            canWrite,
           }}
         />
       )}

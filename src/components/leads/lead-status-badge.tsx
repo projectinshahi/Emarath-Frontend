@@ -43,12 +43,15 @@ type StatusContextValue = {
 
 const StatusContext = createContext<StatusContextValue | null>(null);
 
-/** Supplies the inline status-change handler and pending state to every badge. */
+/**
+ * Supplies the inline status-change handler and pending state to every badge. `null` leaves every
+ * badge display-only (a read-only viewer, R1).
+ */
 export function LeadStatusProvider({
   value,
   children,
 }: {
-  value: StatusContextValue;
+  value: StatusContextValue | null;
   children: ReactNode;
 }) {
   return <StatusContext value={value}>{children}</StatusContext>;

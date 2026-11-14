@@ -1,6 +1,7 @@
 import { apiPost } from "@/lib/api-client";
 import type { UserRole } from "@/constants/roles";
 import type { SessionPermissions } from "@/lib/module-permissions";
+import type { PermissionMode } from "@/constants/permissions";
 
 /**
  * The authentication client (AUTH-01.6 foundation). Thin typed wrappers over the auth
@@ -21,6 +22,11 @@ export interface AuthUser {
    * none means nothing. Presentation only — the server enforces.
    */
   permissions?: SessionPermissions;
+  /**
+   * The coordinated permission mode (P1). Absent from a backend before R1, which reads as
+   * shadow: only `enforce` changes what MIS is shown (`can` in constants/permissions).
+   */
+  permissionMode?: PermissionMode;
 }
 
 interface SessionResponse {

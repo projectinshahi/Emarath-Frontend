@@ -38,7 +38,7 @@ export function LogisticsOrderLink({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2 text-sm", className)}>
-      {can(user?.role, "useLogistics") ? (
+      {can(user?.role, "useLogistics", user?.permissionMode) ? (
         <Link
           href={logisticsOrderHref(order.id)}
           className="focus-ring flex items-center gap-1.5 rounded-control font-medium text-brand-strong hover:underline"

@@ -74,7 +74,11 @@ export function ReportSidebar({
   const reports = ANALYTICS_CATEGORIES.flatMap((category) => category.reports);
   const rows: { href: string; label: string; icon: Icon; filled?: boolean }[] =
     [
-      { href: homePath(user?.role), label: "Home", icon: IconLayoutGrid },
+      {
+        href: homePath(user?.role, user?.permissionMode),
+        label: "Home",
+        icon: IconLayoutGrid,
+      },
       ...REPORT_ITEMS.flatMap((item) => {
         const report = reports.find((entry) => entry.slug === item.slug);
         return report

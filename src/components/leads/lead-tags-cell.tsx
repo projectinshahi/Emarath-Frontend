@@ -57,12 +57,15 @@ type TagsContextValue = {
 
 const TagsContext = createContext<TagsContextValue | null>(null);
 
-/** Supplies the add/remove handlers, tag catalogue and pending state to every cell. */
+/**
+ * Supplies the add/remove handlers, tag catalogue and pending state to every cell. `null` leaves
+ * every cell display-only (a read-only viewer, R1).
+ */
 export function LeadTagsProvider({
   value,
   children,
 }: {
-  value: TagsContextValue;
+  value: TagsContextValue | null;
   children: ReactNode;
 }) {
   return <TagsContext value={value}>{children}</TagsContext>;

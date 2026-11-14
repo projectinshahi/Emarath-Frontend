@@ -161,6 +161,9 @@ export function LeadsListView({
   const canReassign = can(user?.role, "reassignLeads");
   // Deleting a lead is the admin's alone (ADR-0100); the backend refuses anyone else.
   const canDelete = can(user?.role, "deleteRecords");
+  // A read-only viewer (MIS once the coordinated mode enforces, R1) sees no control that writes;
+  // the server refuses each such call on its own.
+  const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
 
   // The tags the row Tags picker offers (LEAD-12.1 AC1): the existing tags this user may
   // select (Tag Permissions, ADR-0091), not the whole catalogue. A tag already on a row that
@@ -684,6 +687,7 @@ export function LeadsListView({
     pendingAction: rowPending?.action ?? null,
     canReassign,
     canDelete,
+    canWrite,
   };
 
   // Inline status change (LEAD-11.1, from lead-status.mp4). The badge dropdown picks
@@ -960,10 +964,12 @@ export function LeadsListView({
       title="No leads yet"
       description="Create your first lead to get started."
       action={
-        <Button size="sm" className="gap-1.5 px-2" onClick={newLead.open}>
-          <IconPlus size={16} stroke={2} />
-          New Lead
-        </Button>
+        canWrite ? (
+          <Button size="sm" className="gap-1.5 px-2" onClick={newLead.open}>
+            <IconPlus size={16} stroke={2} />
+            New Lead
+          </Button>
+        ) : undefined
       }
     />
   );
@@ -980,10 +986,12 @@ export function LeadsListView({
           // Export. Import History is not a Workpex toolbar control (still routable
           // at /leads/import/history), so it is not shown here.
           <>
-            <Button size="sm" className="gap-1.5 px-2" onClick={newLead.open}>
-              <IconPlus size={16} stroke={2} />
-              New Lead
-            </Button>
+            {canWrite && (
+              <Button size="sm" className="gap-1.5 px-2" onClick={newLead.open}>
+                <IconPlus size={16} stroke={2} />
+                New Lead
+              </Button>
+            )}
             <ToolbarSearch
               value={filters.state.search}
               onChange={(value) => {
@@ -1010,15 +1018,17 @@ export function LeadsListView({
               active={activePreset}
               onChange={applyQuickFilter}
             />
-            <LeadAddColumnMenu
-              onCreated={(field) => {
-                refreshCustomFields();
-                toast({
-                  title: `Column “${field.name}” added`,
-                  tone: "success",
-                });
-              }}
-            />
+            {canWrite && (
+              <LeadAddColumnMenu
+                onCreated={(field) => {
+                  refreshCustomFields();
+                  toast({
+                    title: `Column “${field.name}” added`,
+                    tone: "success",
+                  });
+                }}
+              />
+            )}
             <button
               type="button"
               onClick={manageColumns.open}
@@ -1027,10 +1037,12 @@ export function LeadsListView({
               <IconColumns size={16} stroke={1.75} />
               Manage Columns
             </button>
-            <Link href="/leads/import" className={TOOLBAR_BUTTON_CLASS}>
-              <IconFileImport size={16} stroke={1.75} />
-              Import
-            </Link>
+            {canWrite && (
+              <Link href="/leads/import" className={TOOLBAR_BUTTON_CLASS}>
+                <IconFileImport size={16} stroke={1.75} />
+                Import
+              </Link>
+            )}
             <LeadExportMenu onExport={handleExport} />
           </>
         }
@@ -1052,8 +1064,8 @@ export function LeadsListView({
       >
         <LeadDetailProvider value={{ onOpen: setDetailLead }}>
           <LeadRowActionsProvider value={rowActionsValue}>
-            <LeadStatusProvider value={statusValue}>
-              <LeadTagsProvider value={tagsValue}>
+            <LeadStatusProvider value={canWrite ? statusValue : null}>
+              <LeadTagsProvider value={canWrite ? tagsValue : null}>
                 <Table
                   columns={visibleColumns}
                   rows={displayedRows}
@@ -1116,6 +1128,7 @@ export function LeadsListView({
             onCompleteFollowUp: (activity) => setCompleteTarget(activity),
             canReassign,
             canDelete,
+            canWrite,
           }}
         />
       )}
@@ -1147,7 +1160,7 @@ export function LeadsListView({
         tone="brand"
       />
 
-      {selectedIds.size > 0 && (
+      {canWrite && selectedIds.size > 0 && (
         <LeadBulkBar
           count={selectedIds.size}
           onClear={() => setSelectedIds(new Set())}

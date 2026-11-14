@@ -22,7 +22,11 @@ import {
   IconUserFilled,
   type Icon,
 } from "@tabler/icons-react";
-import { can, type Capability } from "@/constants/permissions";
+import {
+  can,
+  type Capability,
+  type PermissionMode,
+} from "@/constants/permissions";
 import type { UserRole } from "@/constants/roles";
 
 export type NavItem = {
@@ -59,7 +63,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/dashboard",
     icon: IconLayoutGrid,
     activeIcon: IconLayoutGridFilled,
-    requires: "useSalesModules",
+    requires: "viewSalesData",
   },
   {
     label: "Leads",
@@ -67,7 +71,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/leads",
     icon: IconUser,
     activeIcon: IconUserFilled,
-    requires: "useSalesModules",
+    requires: "viewSalesData",
   },
   {
     label: "Kanban Board",
@@ -83,7 +87,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/activities",
     icon: IconRun,
     activeIcon: IconRun,
-    requires: "useSalesModules",
+    requires: "viewSalesData",
   },
   {
     label: "Call Dashboard",
@@ -91,7 +95,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/calls",
     icon: IconPhoneCall,
     activeIcon: IconPhoneFilled,
-    requires: "useSalesModules",
+    requires: "viewSalesData",
   },
   {
     label: "Documents",
@@ -99,6 +103,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/documents",
     icon: IconFiles,
     activeIcon: IconFileFilled,
+    requires: "useDocuments",
   },
   {
     label: "Reports",
@@ -106,7 +111,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/reports",
     icon: IconReportAnalytics,
     activeIcon: IconReportAnalytics,
-    requires: "useSalesModules",
+    requires: "viewSalesData",
   },
   {
     label: "Analytics",
@@ -114,7 +119,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/analytics",
     icon: IconTrendingUp,
     activeIcon: IconTrendingUp,
-    requires: "useSalesModules",
+    requires: "viewSalesData",
   },
   {
     label: "Integrations",
@@ -156,12 +161,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
  * Where a signed-in user lands: the Dashboard for the sales roles; for a post-sale role, which
  * holds no sales module (ADR-0084), its own pipeline — the Accounts records for Accounts
  * (ADR-0096), the Logistics queue for the Logistics roles and QC. Documents is the fallback for a
- * role that reads neither.
+ * role that reads neither. MIS lands on the Dashboard once the coordinated mode enforces (R1);
+ * `mode` is the session's `permissionMode`.
  */
-export function homePath(role: UserRole | null | undefined): string {
-  if (!role || can(role, "useSalesModules")) return "/dashboard";
-  if (can(role, "useAccounts")) return "/accounts";
-  return can(role, "useLogistics") ? "/logistics" : "/documents";
+export function homePath(
+  role: UserRole | null | undefined,
+  mode?: PermissionMode,
+): string {
+  if (!role || can(role, "viewSalesData", mode)) return "/dashboard";
+  if (can(role, "useAccounts", mode)) return "/accounts";
+  return can(role, "useLogistics", mode) ? "/logistics" : "/documents";
 }
 
 /**

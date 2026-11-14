@@ -55,8 +55,8 @@ export type LeadDetailFollowUpsProps = {
   loading?: boolean;
   errored?: boolean;
   onRetry?: () => void;
-  /** Opens the Add New Follow-up drawer. */
-  onAdd: () => void;
+  /** Opens the Add New Follow-up drawer; omit to hide it (a read-only viewer, R1). */
+  onAdd?: () => void;
 };
 
 /**
@@ -168,7 +168,9 @@ export function LeadDetailFollowUps({
               options={DATE_FILTERS}
               clearLabel="Any date"
             />
-            <LeadDetailAddButton label="Add Follow-up" onClick={onAdd} />
+            {onAdd && (
+              <LeadDetailAddButton label="Add Follow-up" onClick={onAdd} />
+            )}
           </div>
         )}
       </div>
@@ -216,7 +218,7 @@ export function LeadDetailFollowUps({
                   : "Records will appear here once they are added."
               }
               action={
-                filtered ? undefined : (
+                filtered || !onAdd ? undefined : (
                   <Button size="sm" onClick={onAdd}>
                     <IconPlus size={16} stroke={2} aria-hidden="true" />
                     Add Follow-up

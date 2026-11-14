@@ -159,7 +159,7 @@ export function LogisticsListView({
   const { user } = useAuth();
   // The lead is sales data the Logistics roles cannot open (ADR-0084): for them the name is
   // plain text, not a link to a page that would refuse them.
-  const canOpenLead = can(user?.role, "useSalesModules");
+  const canOpenLead = can(user?.role, "viewSalesData", user?.permissionMode);
 
   const columns: TableColumn<LogisticsOrder>[] = [
     {

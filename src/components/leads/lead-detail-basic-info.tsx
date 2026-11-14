@@ -105,6 +105,8 @@ export function LeadDetailBasicInfo({
   const pipelineLock =
     locked ??
     (can(user?.role, "moveLeadPipelines") ? null : MOVE_PIPELINE_HINT);
+  // A read-only viewer (MIS, R1) keeps Timeline and Manage Fields (its own field layout).
+  const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
   const stages = usePipelineStages(lead.pipeline);
   const noConvert = converted
     ? null
@@ -126,28 +128,36 @@ export function LeadDetailBasicInfo({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-ink">Basic Info</h2>
         <div className="flex items-center gap-1.5">
-          <Tooltip content={waUrl ? "WhatsApp" : "No phone number"}>
-            <button
-              type="button"
-              aria-label="WhatsApp"
-              disabled={!waUrl}
-              onClick={actions.onWhatsapp}
-              className={ACTION_CLASS}
-            >
-              <IconBrandWhatsapp size={18} stroke={1.75} aria-hidden="true" />
-            </button>
-          </Tooltip>
+          {canWrite && (
+            <>
+              <Tooltip content={waUrl ? "WhatsApp" : "No phone number"}>
+                <button
+                  type="button"
+                  aria-label="WhatsApp"
+                  disabled={!waUrl}
+                  onClick={actions.onWhatsapp}
+                  className={ACTION_CLASS}
+                >
+                  <IconBrandWhatsapp
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                </button>
+              </Tooltip>
 
-          <Tooltip content="Email">
-            <button
-              type="button"
-              aria-label="Email"
-              onClick={actions.onEmail}
-              className={ACTION_CLASS}
-            >
-              <IconMail size={18} stroke={1.75} aria-hidden="true" />
-            </button>
-          </Tooltip>
+              <Tooltip content="Email">
+                <button
+                  type="button"
+                  aria-label="Email"
+                  onClick={actions.onEmail}
+                  className={ACTION_CLASS}
+                >
+                  <IconMail size={18} stroke={1.75} aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </>
+          )}
 
           <Tooltip content="Timeline">
             <button
@@ -169,46 +179,56 @@ export function LeadDetailBasicInfo({
             </button>
           </Tooltip>
 
-          {/* The reference separates the record actions from Convert. */}
-          <span
-            aria-hidden="true"
-            className="mx-0.5 h-6 w-px shrink-0 bg-hairline"
-          />
+          {canWrite && (
+            <>
+              {/* The reference separates the record actions from Convert. */}
+              <span
+                aria-hidden="true"
+                className="mx-0.5 h-6 w-px shrink-0 bg-hairline"
+              />
 
-          {/* Converted is a one-way state, so an already-won lead keeps the filled
+              {/* Converted is a one-way state, so an already-won lead keeps the filled
               button but stops being actionable — the same rule the list applies. So is a
               lead whose pipeline has no WON stage, with the reason as its tooltip. */}
-          <Tooltip content={converted ? "Converted" : (noConvert ?? "Convert")}>
-            <button
-              type="button"
-              aria-label={converted ? "Converted" : "Convert"}
-              aria-disabled={converted || noConvert !== null || undefined}
-              disabled={converting}
-              onClick={() => {
-                if (!converted && !noConvert) actions.onConvert();
-              }}
-              className={cn(
-                "focus-ring flex h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-white transition-colors duration-(--duration-shell) ease-shell disabled:cursor-not-allowed disabled:opacity-60",
-                converted
-                  ? "cursor-default bg-brand-strong"
-                  : noConvert
-                    ? "cursor-not-allowed bg-brand opacity-60"
-                    : "bg-brand hover:bg-brand-strong",
-              )}
-            >
-              {converting ? (
-                <IconLoader2
-                  size={16}
-                  stroke={2}
-                  className="animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <IconArrowsExchange2 size={16} stroke={2} aria-hidden="true" />
-              )}
-              {converted ? "Converted" : "Convert"}
-            </button>
-          </Tooltip>
+              <Tooltip
+                content={converted ? "Converted" : (noConvert ?? "Convert")}
+              >
+                <button
+                  type="button"
+                  aria-label={converted ? "Converted" : "Convert"}
+                  aria-disabled={converted || noConvert !== null || undefined}
+                  disabled={converting}
+                  onClick={() => {
+                    if (!converted && !noConvert) actions.onConvert();
+                  }}
+                  className={cn(
+                    "focus-ring flex h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-white transition-colors duration-(--duration-shell) ease-shell disabled:cursor-not-allowed disabled:opacity-60",
+                    converted
+                      ? "cursor-default bg-brand-strong"
+                      : noConvert
+                        ? "cursor-not-allowed bg-brand opacity-60"
+                        : "bg-brand hover:bg-brand-strong",
+                  )}
+                >
+                  {converting ? (
+                    <IconLoader2
+                      size={16}
+                      stroke={2}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <IconArrowsExchange2
+                      size={16}
+                      stroke={2}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {converted ? "Converted" : "Convert"}
+                </button>
+              </Tooltip>
+            </>
+          )}
 
           {actions.onDelete && (
             <Tooltip content={locked ?? "Delete"}>
@@ -292,16 +312,18 @@ export function LeadDetailBasicInfo({
                     <IconSettings size={16} stroke={1.75} aria-hidden="true" />
                   </button>
                 </Tooltip>
-                <Tooltip content="Edit Lead">
-                  <button
-                    type="button"
-                    aria-label="Edit Lead"
-                    onClick={actions.onEdit}
-                    className={ACTION_CLASS}
-                  >
-                    <IconEdit size={16} stroke={1.75} aria-hidden="true" />
-                  </button>
-                </Tooltip>
+                {canWrite && (
+                  <Tooltip content="Edit Lead">
+                    <button
+                      type="button"
+                      aria-label="Edit Lead"
+                      onClick={actions.onEdit}
+                      className={ACTION_CLASS}
+                    >
+                      <IconEdit size={16} stroke={1.75} aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+                )}
               </div>
             </div>
           ) : field.kind === "assigned" ? (

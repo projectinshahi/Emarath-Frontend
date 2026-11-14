@@ -87,6 +87,8 @@ type RowActionsContextValue = {
   canReassign: boolean;
   /** Only the admin sees the Delete control (ADR-0100). */
   canDelete: boolean;
+  /** False for a read-only viewer (MIS, R1): every control here changes a record, so none shows. */
+  canWrite: boolean;
 };
 
 const RowActionsContext = createContext<RowActionsContextValue | null>(null);
@@ -104,6 +106,17 @@ export function LeadRowActionsProvider({
 
 export function LeadRowActions({ lead }: { lead: LeadListItem }) {
   const ctx = useContext(RowActionsContext);
+  if (ctx && !ctx.canWrite) return null;
+  return <WritableRowActions lead={lead} ctx={ctx} />;
+}
+
+function WritableRowActions({
+  lead,
+  ctx,
+}: {
+  lead: LeadListItem;
+  ctx: RowActionsContextValue | null;
+}) {
   const pending = ctx?.pendingId === lead.id ? ctx.pendingAction : null;
   const busy = pending !== null;
   const waUrl = whatsappUrl(lead.primaryPhone);

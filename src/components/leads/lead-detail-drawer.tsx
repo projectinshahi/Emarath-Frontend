@@ -89,6 +89,8 @@ export type LeadDetailActions = {
   canReassign: boolean;
   /** Only the admin sees Delete (ADR-0100). */
   canDelete: boolean;
+  /** False for a read-only viewer (MIS, R1): no control that changes the lead or its feed. */
+  canWrite: boolean;
 };
 
 type LeadDetailDrawerProps = {
@@ -197,56 +199,60 @@ export function LeadDetailDrawer({
       </span>
 
       <span className="ml-auto flex items-center gap-1.5">
-        <Tooltip content={pinned ? "Unpin lead" : "Pin lead"}>
-          <IconButton
-            size="xl"
-            variant="outline"
-            aria-label={pinned ? "Unpin lead" : "Pin lead"}
-            aria-pressed={pinned}
-            onClick={() => actions.onPin(lead)}
-            className={cn(pinned && "border-brand text-brand-strong")}
-          >
-            {pinned ? (
-              <IconPinFilled size={18} stroke={1.75} aria-hidden="true" />
-            ) : (
-              <IconPin size={18} stroke={1.75} aria-hidden="true" />
-            )}
-          </IconButton>
-        </Tooltip>
+        {actions.canWrite && (
+          <>
+            <Tooltip content={pinned ? "Unpin lead" : "Pin lead"}>
+              <IconButton
+                size="xl"
+                variant="outline"
+                aria-label={pinned ? "Unpin lead" : "Pin lead"}
+                aria-pressed={pinned}
+                onClick={() => actions.onPin(lead)}
+                className={cn(pinned && "border-brand text-brand-strong")}
+              >
+                {pinned ? (
+                  <IconPinFilled size={18} stroke={1.75} aria-hidden="true" />
+                ) : (
+                  <IconPin size={18} stroke={1.75} aria-hidden="true" />
+                )}
+              </IconButton>
+            </Tooltip>
 
-        <Tooltip content={waUrl ? "WhatsApp" : "No phone number"}>
-          <IconButton
-            size="xl"
-            variant="outline"
-            aria-label="WhatsApp"
-            disabled={!waUrl}
-            onClick={() => waUrl && actions.onWhatsapp(lead)}
-          >
-            <IconBrandWhatsapp size={18} stroke={1.75} aria-hidden="true" />
-          </IconButton>
-        </Tooltip>
+            <Tooltip content={waUrl ? "WhatsApp" : "No phone number"}>
+              <IconButton
+                size="xl"
+                variant="outline"
+                aria-label="WhatsApp"
+                disabled={!waUrl}
+                onClick={() => waUrl && actions.onWhatsapp(lead)}
+              >
+                <IconBrandWhatsapp size={18} stroke={1.75} aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
 
-        <Tooltip content="Email">
-          <IconButton
-            size="xl"
-            variant="outline"
-            aria-label="Email"
-            onClick={() => actions.onEmail(lead)}
-          >
-            <IconMail size={18} stroke={1.75} aria-hidden="true" />
-          </IconButton>
-        </Tooltip>
+            <Tooltip content="Email">
+              <IconButton
+                size="xl"
+                variant="outline"
+                aria-label="Email"
+                onClick={() => actions.onEmail(lead)}
+              >
+                <IconMail size={18} stroke={1.75} aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
 
-        <Tooltip content="Edit Lead">
-          <IconButton
-            size="xl"
-            variant="outline"
-            aria-label="Edit Lead"
-            onClick={() => actions.onEdit(lead)}
-          >
-            <IconEdit size={18} stroke={1.75} aria-hidden="true" />
-          </IconButton>
-        </Tooltip>
+            <Tooltip content="Edit Lead">
+              <IconButton
+                size="xl"
+                variant="outline"
+                aria-label="Edit Lead"
+                onClick={() => actions.onEdit(lead)}
+              >
+                <IconEdit size={18} stroke={1.75} aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
+          </>
+        )}
 
         {actions.canReassign && (
           <Tooltip content="Reassign">
@@ -310,20 +316,24 @@ export function LeadDetailDrawer({
                     <span className="text-sm text-ink">
                       {formatDateTime(nextFollowUp.dueAt, { padHour: true })}
                     </span>
-                    <Tooltip content="Mark As Complete">
-                      <button
-                        type="button"
-                        aria-label="Mark As Complete"
-                        onClick={() => actions.onCompleteFollowUp(nextFollowUp)}
-                        className="focus-ring flex size-6 items-center justify-center rounded-full text-ink-subtle transition-colors duration-(--duration-shell) ease-shell hover:text-brand-strong"
-                      >
-                        <IconCircleCheck
-                          size={20}
-                          stroke={1.75}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </Tooltip>
+                    {actions.canWrite && (
+                      <Tooltip content="Mark As Complete">
+                        <button
+                          type="button"
+                          aria-label="Mark As Complete"
+                          onClick={() =>
+                            actions.onCompleteFollowUp(nextFollowUp)
+                          }
+                          className="focus-ring flex size-6 items-center justify-center rounded-full text-ink-subtle transition-colors duration-(--duration-shell) ease-shell hover:text-brand-strong"
+                        >
+                          <IconCircleCheck
+                            size={20}
+                            stroke={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </Tooltip>
+                    )}
                   </div>
                   {nextFollowUp.description && (
                     <p className="mt-1 text-sm break-words whitespace-pre-wrap text-ink-muted">
@@ -340,13 +350,15 @@ export function LeadDetailDrawer({
                       />
                       {TYPE_LABEL[nextFollowUp.type]}
                     </span>
-                    <Button
-                      size="sm"
-                      onClick={() => actions.onNewFollowUp(lead)}
-                    >
-                      <IconPlus size={16} stroke={2} aria-hidden="true" />
-                      New Follow-up
-                    </Button>
+                    {actions.canWrite && (
+                      <Button
+                        size="sm"
+                        onClick={() => actions.onNewFollowUp(lead)}
+                      >
+                        <IconPlus size={16} stroke={2} aria-hidden="true" />
+                        New Follow-up
+                      </Button>
+                    )}
                   </div>
                 </dd>
               </>
@@ -360,14 +372,16 @@ export function LeadDetailDrawer({
                     No follow-ups created yet. Add one to schedule the next
                     action and stay on track.
                   </p>
-                  <Button
-                    size="sm"
-                    className="mt-4"
-                    onClick={() => actions.onNewFollowUp(lead)}
-                  >
-                    <IconPlus size={16} stroke={2} aria-hidden="true" />
-                    New Follow-up
-                  </Button>
+                  {actions.canWrite && (
+                    <Button
+                      size="sm"
+                      className="mt-4"
+                      onClick={() => actions.onNewFollowUp(lead)}
+                    >
+                      <IconPlus size={16} stroke={2} aria-hidden="true" />
+                      New Follow-up
+                    </Button>
+                  )}
                 </dd>
               </>
             )}
@@ -384,14 +398,16 @@ export function LeadDetailDrawer({
                   updates.
                 </p>
               )}
-              <Button
-                size="sm"
-                className="mt-4"
-                onClick={() => actions.onAddNote(lead)}
-              >
-                <IconPlus size={16} stroke={2} aria-hidden="true" />
-                Add Note
-              </Button>
+              {actions.canWrite && (
+                <Button
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => actions.onAddNote(lead)}
+                >
+                  <IconPlus size={16} stroke={2} aria-hidden="true" />
+                  Add Note
+                </Button>
+              )}
             </dd>
           </dl>
         </div>

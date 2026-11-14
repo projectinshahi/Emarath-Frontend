@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { IconSettings, IconUser } from "@tabler/icons-react";
 import { ReportToolbarSelect } from "@/components/reports/report-toolbar-select";
 import { TOOLBAR_BUTTON_CLASS } from "@/components/layout/Toolbar/toolbar-button";
+import { useAuth } from "@/components/auth/auth-context";
+import { misPageClosed } from "@/constants/permissions";
 import { cn } from "@/lib/cn";
 import {
   fetchLeadFilterOptions,
@@ -32,10 +34,13 @@ import { WidgetPeriodFilter } from "./widget-period-filter";
  */
 const CONTROL_CLASS = "h-control-md px-2";
 
+const DASHBOARD_SETTINGS = "/settings/application-controls/dashboard-settings";
+
 export function DashboardToolbar() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const { user } = useAuth();
 
   const [options, setOptions] = useState<LeadFilterOptions | null>(null);
   useEffect(() => {
@@ -108,13 +113,16 @@ export function DashboardToolbar() {
       {/* The Dashboard's cards are configured by Settings → Application Controls →
           Dashboard Settings, so this points at the widget management the product
           actually has rather than opening a panel that does not exist. */}
-      <Link
-        href="/settings/application-controls/dashboard-settings"
-        className={cn(TOOLBAR_BUTTON_CLASS, CONTROL_CLASS)}
-      >
-        <IconSettings size={18} stroke={1.75} aria-hidden="true" />
-        Manage Widgets
-      </Link>
+      {/* Not for MIS once the mode enforces (R1): that settings page is closed to it. */}
+      {!misPageClosed(user?.role, user?.permissionMode, DASHBOARD_SETTINGS) && (
+        <Link
+          href={DASHBOARD_SETTINGS}
+          className={cn(TOOLBAR_BUTTON_CLASS, CONTROL_CLASS)}
+        >
+          <IconSettings size={18} stroke={1.75} aria-hidden="true" />
+          Manage Widgets
+        </Link>
+      )}
     </div>
   );
 }

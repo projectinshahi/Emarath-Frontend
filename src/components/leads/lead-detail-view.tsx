@@ -154,6 +154,8 @@ export function LeadDetailView({
   const { user } = useAuth();
   // Deleting a lead is the admin's alone (ADR-0100); the backend refuses anyone else.
   const canDelete = can(user?.role, "deleteRecords");
+  // A read-only viewer (MIS once the coordinated mode enforces, R1) gets no add/tag control.
+  const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
 
   // The lead and the timeline are each tagged with the key they answer and only
   // count when that key is current — no state is set synchronously in an effect, and
@@ -614,12 +616,14 @@ export function LeadDetailView({
             onManageFields: () => setManageFieldsOpen(true),
             // The reference shows the tag control on the Today Leads page; other
             // entry points keep the panel exactly as it was.
-            onAddTag: TAG_PICKER_ORIGINS.has(from ?? "")
-              ? (tagId: string) => void addTag(tagId)
-              : undefined,
-            onRemoveTag: TAG_PICKER_ORIGINS.has(from ?? "")
-              ? (tagId: string) => void removeTag(tagId)
-              : undefined,
+            onAddTag:
+              canWrite && TAG_PICKER_ORIGINS.has(from ?? "")
+                ? (tagId: string) => void addTag(tagId)
+                : undefined,
+            onRemoveTag:
+              canWrite && TAG_PICKER_ORIGINS.has(from ?? "")
+                ? (tagId: string) => void removeTag(tagId)
+                : undefined,
             onConvert: () => void confirmConvert(),
             onSelectPipeline: (pipeline) => void selectPipeline(pipeline),
           }}
@@ -642,10 +646,12 @@ export function LeadDetailView({
               emptyDescription={EMPTY}
               pageSize={3}
               action={
-                <LeadDetailAddButton
-                  label="Add File"
-                  onClick={() => setAddFileOpen(true)}
-                />
+                canWrite ? (
+                  <LeadDetailAddButton
+                    label="Add File"
+                    onClick={() => setAddFileOpen(true)}
+                  />
+                ) : undefined
               }
             />
 
@@ -662,10 +668,12 @@ export function LeadDetailView({
                 setNotesRefresh((token) => token + 1);
               }}
               action={
-                <LeadDetailAddButton
-                  label="Add Note"
-                  onClick={() => setNoteOpen(true)}
-                />
+                canWrite ? (
+                  <LeadDetailAddButton
+                    label="Add Note"
+                    onClick={() => setNoteOpen(true)}
+                  />
+                ) : undefined
               }
             />
 
@@ -677,7 +685,7 @@ export function LeadDetailView({
                 setFollowUpsFailedKey(null);
                 setFollowUpsRefresh((token) => token + 1);
               }}
-              onAdd={() => setFollowUpOpen(true)}
+              onAdd={canWrite ? () => setFollowUpOpen(true) : undefined}
             />
 
             <LeadDetailSection

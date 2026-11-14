@@ -31,7 +31,7 @@ export function LogisticsExportButton({
   const { user } = useAuth();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  if (!can(user?.role, "exportLogistics")) return null;
+  if (!can(user?.role, "exportLogistics", user?.permissionMode)) return null;
 
   const none = qcVerified === 0;
   const run = async () => {

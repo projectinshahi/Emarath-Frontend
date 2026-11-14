@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/auth-context";
+import { can } from "@/constants/permissions";
 import {
   IconColumns,
   IconDownload,
@@ -103,6 +105,8 @@ type RowContext = {
   onToggleFlag: (row: CallLogRow) => void;
   onRowAction: (row: CallLogRow, action: RowAction) => void;
   pendingFlagId: string | null;
+  /** False for a read-only viewer (MIS, R1): Flag, Add note and Add follow-up write, so they go. */
+  canWrite: boolean;
 };
 
 const ACTION_CLASS =
@@ -247,44 +251,48 @@ function buildColumns(ctx: RowContext): TableColumn<CallLogRow>[] {
       header: "Actions",
       render: (row) => (
         <span className="flex items-center gap-0.5">
-          <Tooltip content={row.flagged ? "Unflag" : "Flag"}>
-            <button
-              type="button"
-              aria-label={row.flagged ? "Unflag call" : "Flag call"}
-              aria-pressed={row.flagged}
-              disabled={ctx.pendingFlagId === row.id}
-              onClick={() => ctx.onToggleFlag(row)}
-              className={cn(ACTION_CLASS, row.flagged && "text-danger")}
-            >
-              {row.flagged ? (
-                <IconFlagFilled size={16} aria-hidden="true" />
-              ) : (
-                <IconFlag size={16} stroke={1.75} aria-hidden="true" />
-              )}
-            </button>
-          </Tooltip>
+          {ctx.canWrite && (
+            <>
+              <Tooltip content={row.flagged ? "Unflag" : "Flag"}>
+                <button
+                  type="button"
+                  aria-label={row.flagged ? "Unflag call" : "Flag call"}
+                  aria-pressed={row.flagged}
+                  disabled={ctx.pendingFlagId === row.id}
+                  onClick={() => ctx.onToggleFlag(row)}
+                  className={cn(ACTION_CLASS, row.flagged && "text-danger")}
+                >
+                  {row.flagged ? (
+                    <IconFlagFilled size={16} aria-hidden="true" />
+                  ) : (
+                    <IconFlag size={16} stroke={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              </Tooltip>
 
-          <Tooltip content="Add note">
-            <button
-              type="button"
-              aria-label="Add note"
-              onClick={() => ctx.onRowAction(row, "note")}
-              className={ACTION_CLASS}
-            >
-              <IconNote size={16} stroke={1.75} aria-hidden="true" />
-            </button>
-          </Tooltip>
+              <Tooltip content="Add note">
+                <button
+                  type="button"
+                  aria-label="Add note"
+                  onClick={() => ctx.onRowAction(row, "note")}
+                  className={ACTION_CLASS}
+                >
+                  <IconNote size={16} stroke={1.75} aria-hidden="true" />
+                </button>
+              </Tooltip>
 
-          <Tooltip content="Add Followup">
-            <button
-              type="button"
-              aria-label="Add follow-up"
-              onClick={() => ctx.onRowAction(row, "followUp")}
-              className={ACTION_CLASS}
-            >
-              <IconUserPlus size={16} stroke={1.75} aria-hidden="true" />
-            </button>
-          </Tooltip>
+              <Tooltip content="Add Followup">
+                <button
+                  type="button"
+                  aria-label="Add follow-up"
+                  onClick={() => ctx.onRowAction(row, "followUp")}
+                  className={ACTION_CLASS}
+                >
+                  <IconUserPlus size={16} stroke={1.75} aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </>
+          )}
 
           {/* Disabled, not hidden: the reference greys this control on a row with
               no recording, and every call here has one only once 3CX supplies it. */}
@@ -372,6 +380,8 @@ const DEFAULT_VISIBLE_COLUMNS = [
  */
 export function CallLog({ filters }: { filters: CallFilterState }) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
@@ -509,8 +519,9 @@ export function CallLog({ filters }: { filters: CallFilterState }) {
         onToggleFlag: (row) => void toggleFlag(row),
         onRowAction: (row, action) => void openRowAction(row, action),
         pendingFlagId,
+        canWrite,
       }),
-    [toggleFlag, openRowAction, pendingFlagId],
+    [toggleFlag, openRowAction, pendingFlagId, canWrite],
   );
 
   // Column layout, wired exactly as the Activities list wires it: the same drawer,

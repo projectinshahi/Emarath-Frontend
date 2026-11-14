@@ -22,7 +22,7 @@ export function RedirectIfAuthenticated({
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace(homePath(user?.role));
+      router.replace(homePath(user?.role, user?.permissionMode));
     }
   }, [status, user, router]);
 

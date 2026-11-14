@@ -17,7 +17,7 @@ export default function Home() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace(homePath(user?.role));
+      router.replace(homePath(user?.role, user?.permissionMode));
     } else if (status === "unauthenticated") {
       router.replace("/login");
     }

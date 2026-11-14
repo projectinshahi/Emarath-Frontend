@@ -68,6 +68,11 @@ type RowContextValue = {
   pendingAction: RowActionKind | null;
   /** Only the admin sees Delete (ADR-0100). */
   canDelete: boolean;
+  /**
+   * False for a read-only viewer (MIS, R1): the completion circle and due date read as plain
+   * values and the row's action icons are gone; the timeline link stays.
+   */
+  canWrite: boolean;
 };
 
 const RowContext = createContext<RowContextValue | null>(null);
@@ -225,7 +230,7 @@ function CompletionControl({ row }: { row: ActivityListItem }) {
     );
   }
 
-  if (!ctx) {
+  if (!ctx || !ctx.canWrite) {
     return (
       <IconCircle
         size={18}
@@ -270,7 +275,7 @@ function CompletionControl({ row }: { row: ActivityListItem }) {
  */
 export function ActivityRowActions({ row }: { row: ActivityListItem }) {
   const ctx = useContext(RowContext);
-  if (!ctx) return null;
+  if (!ctx || !ctx.canWrite) return null;
 
   const pending = ctx.pendingId === row.id ? ctx.pendingAction : null;
   const busy = pending !== null;
@@ -356,7 +361,7 @@ function DueDate({
   overdue: boolean;
 }) {
   const ctx = useContext(RowContext);
-  if (!ctx)
+  if (!ctx || !ctx.canWrite)
     return (
       <span
         className={cn("text-xs", overdue ? "text-rose-600" : "text-ink-muted")}

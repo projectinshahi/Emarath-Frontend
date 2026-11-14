@@ -62,7 +62,7 @@ export function StagesProvider({
   // The catalogue is a sales-module read: the backend refuses it to the post-sale roles
   // (ADR-0084), so for them it is empty and ready instead of a 403 on every page they open.
   const { user } = useAuth();
-  const readable = can(user?.role, "useSalesModules");
+  const readable = can(user?.role, "viewSalesData", user?.permissionMode);
 
   // The pipeline currently shown, for refreshes that resolve after a switch.
   const currentPipeline = useRef(pipeline);

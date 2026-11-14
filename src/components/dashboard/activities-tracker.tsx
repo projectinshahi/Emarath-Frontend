@@ -200,6 +200,8 @@ export function ActivitiesTracker() {
   const { user } = useAuth();
   // Deleting a follow-up is the admin's alone (ADR-0100); the backend refuses others.
   const canDelete = can(user?.role, "deleteRecords");
+  // A read-only viewer (MIS once the coordinated mode enforces, R1) reads the rows only.
+  const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
   const [group, setGroup] = useState<ActivityTrackerGroup>("overdue");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -401,6 +403,7 @@ export function ActivitiesTracker() {
                 pendingId: pending?.id ?? null,
                 pendingAction: pending?.action ?? null,
                 canDelete,
+                canWrite,
               }}
             >
               <DashboardTable

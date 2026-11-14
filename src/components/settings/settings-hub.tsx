@@ -5,6 +5,8 @@ import { IconSettings } from "@tabler/icons-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { useAuth } from "@/components/auth/auth-context";
+import { misPageClosed } from "@/constants/permissions";
 import { SettingsCard } from "./settings-card";
 import { SETTINGS_CATEGORIES } from "./settings-registry";
 
@@ -16,17 +18,37 @@ import { SETTINGS_CATEGORIES } from "./settings-registry";
  */
 export function SettingsHub() {
   const [query, setQuery] = useState("");
+  const { user } = useAuth();
+
+  // MIS's read-only access holds one settings page, the Audit Log (R1, enforce mode only); every
+  // other role, and MIS in shadow, sees the whole catalogue as before. An item without a page is
+  // treated as closed for MIS.
+  const catalogue = useMemo(
+    () =>
+      SETTINGS_CATEGORIES.map((category) => ({
+        ...category,
+        items: category.items.filter(
+          (item) =>
+            !misPageClosed(
+              user?.role,
+              user?.permissionMode,
+              item.href ?? "/settings/unlinked",
+            ),
+        ),
+      })).filter((category) => category.items.length > 0),
+    [user?.role, user?.permissionMode],
+  );
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return SETTINGS_CATEGORIES;
-    return SETTINGS_CATEGORIES.filter(
+    if (!term) return catalogue;
+    return catalogue.filter(
       (category) =>
         category.title.toLowerCase().includes(term) ||
         category.description.toLowerCase().includes(term) ||
         category.items.some((item) => item.label.toLowerCase().includes(term)),
     );
-  }, [query]);
+  }, [query, catalogue]);
 
   return (
     <Card className="p-6 lg:p-8">
