@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Stepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, isAbortError } from "@/lib/api-client";
+import { assignableRoleOptions } from "@/lib/role-options";
 import { TEAM_MEMBER_ROLES } from "@/lib/teams";
 import { fetchLookup } from "@/services/lookups-service";
 import {
@@ -439,6 +440,7 @@ export function TeamMemberFormDrawer({
             patch={patch}
             options={options}
             savedTeam={member?.team ?? null}
+            savedRoleId={member?.roleId ?? null}
           />
         ) : (
           <StepPermission form={form} patch={patch} options={options} />
@@ -610,12 +612,15 @@ function StepRoleAccess({
   patch,
   options,
   savedTeam,
+  savedRoleId,
 }: {
   form: WizardForm;
   patch: (changes: Partial<WizardForm>) => void;
   options: WizardOptions;
   /** The team the member is saved in — what a role that cannot join a team falls back to. */
   savedTeam: string | null;
+  /** The role the member is saved with: offered even while it is held (RA-1). */
+  savedRoleId: string | null;
 }) {
   const mayJoinTeam = (roleId: string | null) => {
     const role = options.roles.find((candidate) => candidate.id === roleId);
@@ -652,10 +657,9 @@ function StepRoleAccess({
         <SearchableSelect
           id="tm-role"
           searchable
-          options={options.roles.map((role) => ({
-            value: role.id,
-            label: role.name,
-          }))}
+          options={assignableRoleOptions(options.roles, savedRoleId).map(
+            (role) => ({ value: role.id, label: role.name }),
+          )}
           value={form.roleId}
           placeholder="Select"
           onChange={(roleId) =>

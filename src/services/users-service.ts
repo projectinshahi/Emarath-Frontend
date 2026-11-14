@@ -43,6 +43,10 @@ export interface NamedRole {
   id: string;
   name: string;
   baseRole: UserRole;
+  /** False while the server refuses giving this role to an account (RA-1); absent = assignable. */
+  assignable?: boolean;
+  /** Why the role is held, as a code (e.g. "MIS_NOT_ACTIVATED"); null when it is not. */
+  holdReason?: string | null;
 }
 
 /** A lead form the wizard's "Assign Lead Form" offers. */
