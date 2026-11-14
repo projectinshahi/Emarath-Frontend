@@ -3,6 +3,7 @@ import { boundEnd, boundStart, rangeError } from "./date-time-range";
 
 export const AUDIT_LOG_PATH = "/audit/log";
 export const AUDIT_LOG_FILTER_OPTIONS_PATH = "/audit/log/filter-options";
+export const AUDIT_LOG_EXPORT_PATH = "/audit/log/export";
 
 /**
  * One event as the administrator's audit log returns it (AUD-02): the journey's event plus who
@@ -53,10 +54,17 @@ export function auditLogParams(
   page: number,
   size: number,
 ): URLSearchParams {
-  const params = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
+  const params = auditLogFilterParams(filters);
+  params.set("page", String(page));
+  params.set("size", String(size));
+  return params;
+}
+
+/** The filters alone, as the export takes them: the file holds what the list shows, unpaged. */
+export function auditLogFilterParams(
+  filters: AuditLogFilters,
+): URLSearchParams {
+  const params = new URLSearchParams();
   if (filters.entityType) params.set("entityType", filters.entityType);
   if (filters.actorId) params.set("actorId", filters.actorId);
   if (filters.from) params.set("from", boundStart(filters.from).toISOString());

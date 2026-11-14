@@ -8,12 +8,16 @@
  *       && node .check/lib/audit-log.check.js
  */
 import assert from "node:assert/strict";
+import { can } from "../constants/permissions";
+import { USER_ROLES } from "../constants/roles";
 import {
+  AUDIT_LOG_EXPORT_PATH,
   AUDIT_LOG_FILTER_OPTIONS_PATH,
   AUDIT_LOG_PATH,
   NO_AUDIT_LOG_FILTERS,
   auditActorLabel,
   auditActorNames,
+  auditLogFilterParams,
   auditLogParams,
   auditLogRangeError,
   entityTypeLabel,
@@ -139,5 +143,32 @@ assert.deepEqual(
     ["u3", "ZZ Agent"],
   ],
 );
+
+// The export takes the same filters, unpaged: the list's query without page and size.
+{
+  const filters = {
+    entityType: "ROLE",
+    actorId: "u1",
+    from: new Date(2026, 9, 1),
+    to: new Date(2026, 9, 20),
+  };
+  const listed = auditLogParams(filters, 3, 50);
+  listed.delete("page");
+  listed.delete("size");
+  assert.equal(auditLogFilterParams(filters).toString(), listed.toString());
+  assert.equal(auditLogFilterParams(NO_AUDIT_LOG_FILTERS).toString(), "");
+  assert.equal(AUDIT_LOG_EXPORT_PATH, "/audit/log/export");
+}
+
+// Only the Super Admin is offered the export, in every mode (AUD-M open).
+for (const role of USER_ROLES) {
+  for (const mode of [undefined, "shadow", "enforce"] as const) {
+    assert.equal(
+      can(role, "exportAuditLog", mode),
+      role === "SUPERADMIN",
+      `${role} exportAuditLog ${mode}`,
+    );
+  }
+}
 
 console.log("audit-log.check: all assertions passed");

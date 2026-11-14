@@ -30,6 +30,7 @@ const CAPABILITIES: readonly Capability[] = [
   "beAssignedLeads",
   "moveLeadPipelines",
   "exportLogistics",
+  "exportAuditLog",
   "deleteRecords",
   "viewSalesData",
   "writeRecords",
@@ -82,6 +83,8 @@ const MIS_ENFORCED: Record<Capability, boolean> = {
   useLogistics: true,
   useAccounts: true,
   exportLogistics: true,
+  // The Audit Log export stays the Admin's while AUD-M is open, whatever the mode.
+  exportAuditLog: false,
   writeRecords: false,
   useDocuments: false,
   useSalesModules: false, // Kanban, Integrations

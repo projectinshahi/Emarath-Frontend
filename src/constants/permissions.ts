@@ -32,6 +32,9 @@ import { USER_ROLES, type UserRole } from "./roles";
  *     actually enforces it.
  *   • exportLogistics — download the QC-verified orders for the delivery partner (3PL-01): the
  *     roles that dispatch. Mirrors the backend's EXPORT_ROLES, which is what actually enforces it.
+ *   • exportAuditLog — download the Audit Log under its filters as a CSV (functional spec 8.4):
+ *     the Super Admin only. MIS stays without it in every mode while AUD-M is open, as the
+ *     backend's own `@Roles` on the export does.
  *   • deleteRecords — permanently delete a lead (single or bulk) or delete a follow-up: the admin
  *     only (client "CRM Users and Permissions" §4, ADR-0100). Mirrors the backend's
  *     RECORD_DELETE_ROLES, which is what actually enforces it; everyone else archives.
@@ -59,6 +62,7 @@ export type Capability =
   | "beAssignedLeads"
   | "moveLeadPipelines"
   | "exportLogistics"
+  | "exportAuditLog"
   | "deleteRecords"
   | "viewSalesData"
   | "writeRecords"
@@ -96,6 +100,7 @@ const CAPABILITY_ROLES: Record<Capability, readonly UserRole[]> = {
   beAssignedLeads: ["SALES_AGENT", "SALES_MANAGER", "CUSTOMER_SERVICE_AGENT"],
   moveLeadPipelines: MANAGERS_AND_ADMINS,
   exportLogistics: ["SUPERADMIN", "LOGISTICS_MANAGER", "LOGISTICS_EXECUTIVE"],
+  exportAuditLog: ["SUPERADMIN"],
   deleteRecords: ["SUPERADMIN"],
   viewSalesData: SALES_ROLES,
   writeRecords: USER_ROLES,

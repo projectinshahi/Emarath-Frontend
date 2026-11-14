@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconEye, IconHistory } from "@tabler/icons-react";
+import { IconEye, IconFileExport, IconHistory } from "@tabler/icons-react";
+import { useAuth } from "@/components/auth/auth-context";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DatePicker } from "@/components/ui/DatePicker";
@@ -13,10 +14,12 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tag } from "@/components/ui/Tag";
+import { useToast } from "@/components/ui/Toast";
 import { ResponsiveTableContainer } from "@/components/layout/ResponsiveTableContainer";
 import { JourneyItem } from "@/components/leads/customer-journey";
+import { can } from "@/constants/permissions";
 import { PAGE_SIZE_OPTIONS } from "@/constants/table";
-import { ApiError, isAbortError } from "@/lib/api-client";
+import { ApiError, apiReason, isAbortError } from "@/lib/api-client";
 import { humanize } from "@/lib/audit-journey";
 import {
   NO_AUDIT_LOG_FILTERS,
@@ -31,6 +34,7 @@ import {
 } from "@/lib/audit-log";
 import { formatDateTime } from "@/lib/format";
 import {
+  downloadAuditLogExport,
   fetchAuditLog,
   fetchAuditLogFilterOptions,
 } from "@/services/audit-log-service";
@@ -60,9 +64,28 @@ export function AuditLogView() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(INITIAL_PAGE_SIZE);
   const [selected, setSelected] = useState<AuditLogRow | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const { user } = useAuth();
+  const { toast } = useToast();
 
   const rangeError = auditLogRangeError(filters);
   const reload = useCallback(() => setReloadToken((n) => n + 1), []);
+
+  // The file holds every event the filters match, not only this page; the server records it.
+  const exportLog = async () => {
+    setExporting(true);
+    try {
+      await downloadAuditLogExport(filters);
+    } catch (error) {
+      toast({
+        title: "Couldn’t export the audit log",
+        description: apiReason(error),
+        tone: "danger",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // A narrower filter can have fewer pages than the current one, so it always starts at 1.
   const narrow = (patch: Partial<AuditLogFilters>) => {
@@ -255,11 +278,32 @@ export function AuditLogView() {
   return (
     <Card className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
       <div className="flex flex-col gap-4 p-5">
-        <div className="min-w-0">
-          <h2 className="text-xl font-semibold text-ink">Audit Log</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">
-            Every recorded change, newest first
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold text-ink">Audit Log</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              Every recorded change, newest first
+            </p>
+          </div>
+          {can(user?.role, "exportAuditLog", user?.permissionMode) &&
+            !failed && (
+              <Button
+                variant="secondary"
+                onClick={exportLog}
+                isLoading={exporting}
+                disabled={rangeError !== null || total === 0}
+                title={
+                  total === 0
+                    ? "No events match these filters"
+                    : "Download the events matching these filters as a CSV"
+                }
+              >
+                {!exporting && (
+                  <IconFileExport size={16} stroke={1.75} aria-hidden="true" />
+                )}
+                {exporting ? "Exporting…" : "Export"}
+              </Button>
+            )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,13rem))_auto] xl:items-center">
