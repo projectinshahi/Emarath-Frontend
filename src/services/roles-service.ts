@@ -1,4 +1,10 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api-client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api-client";
+import {
+  rolePermissionsPath,
+  type MatrixAction,
+  type MatrixScope,
+  type RolePermissions,
+} from "@/lib/role-permission-matrix";
 import type { UserRole } from "@/services/users-service";
 
 /**
@@ -60,6 +66,22 @@ export function moveRole(
   input: { parentId?: string | null; position: number },
 ): Promise<RoleNode[]> {
   return apiPatch<RoleNode[]>(`/roles/${id}/move`, input);
+}
+
+/** The role's module grants, its base role's defaults and HOLD parts (Admin only). */
+export function fetchRolePermissions(
+  id: string,
+  signal?: AbortSignal,
+): Promise<RolePermissions> {
+  return apiGet<RolePermissions>(rolePermissionsPath(id), undefined, signal);
+}
+
+/** Replaces a custom role's grants; answers with the saved state. */
+export function saveRolePermissions(
+  id: string,
+  grants: { module: string; actions: MatrixAction[]; scope: MatrixScope }[],
+): Promise<RolePermissions> {
+  return apiPut<RolePermissions>(rolePermissionsPath(id), { grants });
 }
 
 export function deleteRole(id: string): Promise<{ id: string }> {

@@ -8,6 +8,7 @@ import {
   IconLock,
   IconPencil,
   IconPlus,
+  IconShieldLock,
   IconTrash,
   IconUsers,
 } from "@tabler/icons-react";
@@ -39,6 +40,7 @@ export interface RoleRowProps {
   onEdit: (node: RoleTreeNode) => void;
   onMove: (node: RoleTreeNode) => void;
   onDelete: (node: RoleTreeNode) => void;
+  onPermissions: (node: RoleTreeNode) => void;
   onDragStart: (node: RoleTreeNode) => void;
   onDropOn: (target: RoleTreeNode, mode: "into" | "before") => void;
   dragging: boolean;
@@ -49,7 +51,8 @@ export interface RoleRowProps {
 /**
  * One row of the hierarchy, matching the Workpex reference: a level-tinted pill carrying a
  * drag handle, the role name, a divider, "+ Add Role", the assigned badge when anyone holds
- * the role, and the four right-hand actions (move, edit, delete, info).
+ * the role, and the right-hand actions (move, edit, delete, info). "Permissions" is an additive
+ * extension for the client's role and permission matrix (spec §3.1); it has no Workpex equivalent.
  *
  * The collapse control sits outside the pill on the left, where the reference draws it, and
  * only for a role that actually has children.
@@ -62,6 +65,7 @@ export function RoleRow({
   onEdit,
   onMove,
   onDelete,
+  onPermissions,
   onDragStart,
   onDropOn,
   dragging,
@@ -184,6 +188,17 @@ export function RoleRow({
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Tooltip content="Permissions">
+            <button
+              type="button"
+              aria-label={`Permissions for ${node.name}`}
+              onClick={() => onPermissions(node)}
+              className="focus-ring flex size-7 items-center justify-center rounded-control text-ink-muted transition-colors duration-(--duration-shell) ease-shell hover:bg-surface hover:text-ink"
+            >
+              <IconShieldLock size={16} stroke={1.75} aria-hidden="true" />
+            </button>
+          </Tooltip>
+
           <Tooltip content="Move">
             <button
               type="button"

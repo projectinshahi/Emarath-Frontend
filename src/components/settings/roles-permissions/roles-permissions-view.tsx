@@ -28,6 +28,7 @@ import { USER_ROLE_LABELS, type UserRole } from "@/services/users-service";
 import { TreeMoveDrawer } from "@/components/settings/tree-move-drawer";
 import { HIERARCHY_LEGEND, MAX_HIERARCHY_LEVEL } from "./hierarchy-levels";
 import { RoleDeleteDialog } from "./role-delete-dialog";
+import { RolePermissionsDrawer } from "./role-permissions-drawer";
 import { RoleRow } from "./role-row";
 
 const BASE_ROLE_OPTIONS = (Object.keys(USER_ROLE_LABELS) as UserRole[]).map(
@@ -65,6 +66,9 @@ export function RolesPermissionsView() {
   const [deleting, setDeleting] = useState<RoleTreeNode | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [moving, setMoving] = useState<RoleTreeNode | null>(null);
+  const [permissionsRole, setPermissionsRole] = useState<RoleTreeNode | null>(
+    null,
+  );
 
   const [dragged, setDragged] = useState<RoleTreeNode | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -235,6 +239,7 @@ export function RolesPermissionsView() {
               });
             }}
             onMove={setMoving}
+            onPermissions={setPermissionsRole}
             onDelete={(role) => {
               setDeleteError(null);
               setDeleting(role);
@@ -441,6 +446,11 @@ export function RolesPermissionsView() {
         busy={busy}
         onClose={() => setDeleting(null)}
         onConfirm={() => void confirmDelete()}
+      />
+
+      <RolePermissionsDrawer
+        role={permissionsRole}
+        onClose={() => setPermissionsRole(null)}
       />
     </Card>
   );
