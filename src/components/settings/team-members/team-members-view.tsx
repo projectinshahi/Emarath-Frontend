@@ -5,9 +5,11 @@ import {
   IconLock,
   IconPencil,
   IconPlus,
+  IconShieldLock,
   IconTrash,
   IconUsers,
 } from "@tabler/icons-react";
+import { useAuth } from "@/components/auth/auth-context";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -34,6 +36,7 @@ import {
 } from "@/services/users-service";
 import { TeamMemberFormDrawer } from "./team-member-form-drawer";
 import { ChangePasswordDialog } from "./change-password-dialog";
+import { MemberRestrictionsDrawer } from "./member-restrictions-drawer";
 import { formatLastLogin, formatRelative } from "./format";
 
 const ALL = "all";
@@ -87,6 +90,10 @@ export function TeamMembersView() {
   // key it reopened on the last member's step, details and password.
   const [createCount, setCreateCount] = useState(0);
   const [passwordFor, setPasswordFor] = useState<TeamMember | null>(null);
+  const [restrictionsFor, setRestrictionsFor] = useState<TeamMember | null>(
+    null,
+  );
+  const { user } = useAuth();
   const [deleting, setDeleting] = useState<TeamMember | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -292,6 +299,16 @@ export function TeamMembersView() {
                         <IconLock size={17} stroke={1.75} />
                       </IconButton>
                     </Tooltip>
+                    {/* Additive extension for the client's per-user restrictions (Q23b); no Workpex equivalent. */}
+                    <Tooltip content="Restrictions" portal>
+                      <IconButton
+                        size="lg"
+                        aria-label={`Restrictions for ${member.name}`}
+                        onClick={() => setRestrictionsFor(member)}
+                      >
+                        <IconShieldLock size={17} stroke={1.75} />
+                      </IconButton>
+                    </Tooltip>
                   </div>
                 </Td>
               </tr>
@@ -375,6 +392,12 @@ export function TeamMembersView() {
         key={passwordFor?.id ?? "none"}
         member={passwordFor}
         onClose={() => setPasswordFor(null)}
+      />
+
+      <MemberRestrictionsDrawer
+        member={restrictionsFor}
+        currentUserId={user?.id ?? null}
+        onClose={() => setRestrictionsFor(null)}
       />
 
       <ConfirmDialog
