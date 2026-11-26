@@ -69,6 +69,17 @@ export type LogisticsOrder = {
    * union: the backend may list an action this screen has no control for, and that is ignored.
    */
   allowedActions: readonly string[];
+  /** Its failed delivery attempts, first first (client, 2026-11-20). */
+  deliveryAttempts: readonly DeliveryAttempt[];
+};
+
+/** One failed delivery attempt, numbered by the backend. */
+export type DeliveryAttempt = {
+  attempt: number;
+  at: string;
+  by: string | null;
+  reason: string;
+  remarks: string | null;
 };
 
 /**

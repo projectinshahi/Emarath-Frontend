@@ -16,6 +16,8 @@ import {
   COUNTRY_MAX_LENGTH,
   COURIER_MAX_LENGTH,
   DEFAULT_LOGISTICS_SORT,
+  DELIVERY_ATTEMPT_LIMIT,
+  attemptLimitReached,
   LOGISTICS_EXPORT_PATH,
   LOGISTICS_FILTER_OPTIONS_PATH,
   LOGISTICS_ORDERS_PATH,
@@ -487,6 +489,8 @@ assert.deepEqual(
     "EDIT",
     "SET_DELIVERY_DATE",
     "CORRECT_DELIVERY_DATE",
+    "RECORD_ATTEMPT",
+    "ADD_AWB",
     "RESUBMIT",
     "QC_VERIFY",
     "DELIVER",
@@ -494,6 +498,55 @@ assert.deepEqual(
   ],
   "every action the backend can offer, in the footer's order: secondary first, forward last",
 );
+// A failed delivery attempt (client, 2026-11-20): a secondary step, before the AWB entry; its
+// request carries the reason and, only when given, the note.
+assert.equal(ORDER_ACTION_LABEL.RECORD_ATTEMPT, "Record failed attempt");
+assert.deepEqual(
+  orderActionRequest(ORDER, {
+    action: "RECORD_ATTEMPT",
+    reason: " Not home ",
+    remarks: "  ",
+  }),
+  {
+    method: "POST",
+    path: `/logistics/orders/${ORDER}/delivery-attempts`,
+    body: { reason: "Not home" },
+  },
+);
+assert.deepEqual(
+  orderActionRequest(ORDER, {
+    action: "RECORD_ATTEMPT",
+    reason: "Not home",
+    remarks: " Called twice ",
+  }).body,
+  { reason: "Not home", remarks: "Called twice" },
+);
+// The limit is the client's three, and only a dispatched order is still waiting on one more try.
+assert.equal(DELIVERY_ATTEMPT_LIMIT, 3);
+const tries = (n: number) => Array.from({ length: n }, (_, i) => i);
+assert.equal(
+  attemptLimitReached({ status: "DISPATCHED", deliveryAttempts: tries(2) }),
+  false,
+);
+assert.equal(
+  attemptLimitReached({ status: "DISPATCHED", deliveryAttempts: tries(3) }),
+  true,
+);
+assert.equal(
+  attemptLimitReached({ status: "CANCELLED", deliveryAttempts: tries(3) }),
+  false,
+  "a closed order is no longer flagged",
+);
+
+// The AWB entered after dispatch (client, 2026-11-20): a dispatched order without one is offered
+// its entry, shown before delivery.
+assert.equal(ORDER_ACTION_LABEL.ADD_AWB, "Add AWB");
+assert.deepEqual(renderableActions(["DELIVER", "CANCEL", "RTO", "ADD_AWB"]), [
+  "CANCEL",
+  "RTO",
+  "ADD_AWB",
+  "DELIVER",
+]);
 // The Logistics team's correction of the date once QC has verified the order (client, 2026-10-17):
 // shown only when the backend offers it, before the forward step, with its own request.
 assert.equal(ORDER_ACTION_LABEL.CORRECT_DELIVERY_DATE, "Correct delivery date");
@@ -569,17 +622,28 @@ assert.deepEqual(
   orderActionRequest(ORDER, { action: "RESUBMIT", remarks: "" }),
   { method: "POST", path: at("/resubmit"), body: {} },
 );
+// Dispatch sends no AWB — it is generated after dispatch (client, 2026-11-20) — and the courier
+// only when one is given.
 assert.deepEqual(
-  orderActionRequest(ORDER, {
-    action: "DISPATCH",
-    awbNumber: "  AWB-1 ",
-    courier: " ",
-  }),
-  { method: "POST", path: at("/dispatch"), body: { awbNumber: "AWB-1" } },
+  orderActionRequest(ORDER, { action: "DISPATCH", courier: " " }),
+  { method: "POST", path: at("/dispatch"), body: {} },
+);
+assert.deepEqual(
+  orderActionRequest(ORDER, { action: "DISPATCH", courier: " Aramex " }).body,
+  { courier: "Aramex" },
 );
 assert.deepEqual(
   orderActionRequest(ORDER, {
-    action: "DISPATCH",
+    action: "ADD_AWB",
+    awbNumber: "  AWB-1 ",
+    courier: " ",
+  }),
+  { method: "POST", path: at("/awb"), body: { awbNumber: "AWB-1" } },
+  "the AWB entry is a POST to /awb, the correction stays a PATCH",
+);
+assert.deepEqual(
+  orderActionRequest(ORDER, {
+    action: "ADD_AWB",
     awbNumber: "AWB-1",
     courier: " Aramex ",
   }).body,

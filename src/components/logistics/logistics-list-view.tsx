@@ -17,6 +17,7 @@ import { can } from "@/constants/permissions";
 import { ApiError, isAbortError } from "@/lib/api-client";
 import { formatDate, formatTime } from "@/lib/format";
 import {
+  attemptLimitReached,
   isLogisticsSortKey,
   orderNumberLabel,
   ordersLoadError,
@@ -229,6 +230,23 @@ export function LogisticsListView({
       key: "courier",
       header: "Courier",
       render: (order) => order.courier ?? dash,
+    },
+    {
+      // Failed delivery attempts (client, 2026-11-20); the limit reached is called out in words,
+      // not by colour alone.
+      key: "deliveryAttempts",
+      header: "Attempts",
+      className: "tabular-nums",
+      render: (order) =>
+        order.deliveryAttempts.length === 0 ? (
+          dash
+        ) : attemptLimitReached(order) ? (
+          <span className="font-medium text-warning">
+            {order.deliveryAttempts.length} · limit reached
+          </span>
+        ) : (
+          order.deliveryAttempts.length
+        ),
     },
     {
       key: "convertedAt",

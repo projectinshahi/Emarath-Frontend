@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { Drawer } from "@/components/ui/Drawer";
 import { TabStrip } from "@/components/ui/Tabs";
@@ -12,7 +13,12 @@ import { LogisticsDeliveryDate } from "@/components/logistics/logistics-delivery
 import { LogisticsStatusBadge } from "@/components/logistics/logistics-status-badge";
 import { can } from "@/constants/permissions";
 import { formatAED, formatDateTime } from "@/lib/format";
-import { orderNumberLabel, renderableActions } from "@/lib/logistics-orders";
+import {
+  DELIVERY_ATTEMPT_LIMIT,
+  attemptLimitReached,
+  orderNumberLabel,
+  renderableActions,
+} from "@/lib/logistics-orders";
 import type { LogisticsOrder } from "@/services/logistics-service";
 
 const TABS = [
@@ -186,6 +192,37 @@ export function LogisticsOrderDrawer({
                 { label: "Dispatched", value: when(order.dispatchedAt) },
                 { label: "Delivered", value: when(order.deliveredAt) },
               ]}
+            />
+          )}
+
+          {/* Client, 2026-11-20: a shipment is cancelled after three failed attempts. Reaching
+              three is shown here; cancelling stays the team's own action. */}
+          {attemptLimitReached(order) && (
+            <Alert tone="warning" title="Delivery attempts limit reached">
+              {order.deliveryAttempts.length} delivery attempts have failed. The
+              agreed rule is to cancel a shipment after {DELIVERY_ATTEMPT_LIMIT}{" "}
+              failed attempts.
+            </Alert>
+          )}
+
+          {order.deliveryAttempts.length > 0 && (
+            <DetailSection
+              title={`Failed delivery attempts (${order.deliveryAttempts.length})`}
+              fields={order.deliveryAttempts.map((attempt) => ({
+                label: `Attempt ${attempt.attempt}`,
+                value: (
+                  <span className="flex flex-col">
+                    <span>{attempt.reason}</span>
+                    {attempt.remarks && (
+                      <span className="text-ink-muted">{attempt.remarks}</span>
+                    )}
+                    <span className="text-xs text-ink-subtle">
+                      {formatDateTime(attempt.at)}
+                      {attempt.by ? ` · ${attempt.by}` : ""}
+                    </span>
+                  </span>
+                ),
+              }))}
             />
           )}
 

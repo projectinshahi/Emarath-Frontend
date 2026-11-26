@@ -19,7 +19,9 @@ import { formatDateOnly } from "@/lib/logistics-orders";
  *
  * There is no Skip: the server refuses a conversion without a date, whatever the UI sends. Whether
  * the day is before today is the server's rule — measured in the business timezone, not this
- * browser's — and its refusal reaches the caller like any other.
+ * browser's — and its refusal reaches the caller like any other. So does its refusal of a lead
+ * without Product, QTY or Actual Amount (client, 2026-11-20: they are entered when the order is
+ * confirmed), which the text below states up front.
  */
 export const DELIVERY_DATE_CANCELLED = Symbol("delivery-date-cancelled");
 
@@ -80,6 +82,10 @@ export function useDeliveryDatePrompt() {
           Converting “{pending.name}” sets its status to WON and creates its
           Logistics order. Choose the delivery date the customer asked for — the
           order can’t be created without one.
+        </p>
+        <p className="text-ink-muted">
+          The lead must already have its Product, QTY and Actual Amount filled
+          in.
         </p>
         <FormField label="Delivery Date" required hint="Today or a later day.">
           {(control) => (

@@ -528,6 +528,8 @@ export const ORDER_ACTIONS = [
   "EDIT",
   "SET_DELIVERY_DATE",
   "CORRECT_DELIVERY_DATE",
+  "RECORD_ATTEMPT",
+  "ADD_AWB",
   "RESUBMIT",
   "QC_VERIFY",
   "DELIVER",
@@ -543,7 +545,9 @@ export const ORDER_ACTION_LABEL: Record<OrderAction, string> = {
   EDIT: "Edit order",
   SET_DELIVERY_DATE: "Set delivery date",
   CORRECT_DELIVERY_DATE: "Correct delivery date",
+  ADD_AWB: "Add AWB",
   CORRECT_AWB: "Correct AWB",
+  RECORD_ATTEMPT: "Record failed attempt",
   DISPATCH: "Dispatch",
   DELIVER: "Mark as delivered",
   CANCEL: "Cancel order",
@@ -555,6 +559,23 @@ export function renderableActions(
   allowedActions: readonly string[],
 ): OrderAction[] {
   return ORDER_ACTIONS.filter((action) => allowedActions.includes(action));
+}
+
+/**
+ * The failed delivery attempts after which the client's rule cancels the shipment (2026-11-20,
+ * answer 2.4) — the backend's `DELIVERY_ATTEMPT_LIMIT`. Reaching it is shown; it cancels nothing.
+ */
+export const DELIVERY_ATTEMPT_LIMIT = 3;
+
+/** Whether an order has reached the failed-attempt limit while it is still out for delivery. */
+export function attemptLimitReached(order: {
+  status: string;
+  deliveryAttempts: readonly unknown[];
+}): boolean {
+  return (
+    order.status === "DISPATCHED" &&
+    order.deliveryAttempts.length >= DELIVERY_ATTEMPT_LIMIT
+  );
 }
 
 /** The backend DTOs' limits, so a form never exceeds them. */
@@ -655,16 +676,20 @@ export function orderEditErrors(
 /** What one action sends, field for field as its backend DTO defines it. */
 export type OrderActionInput =
   | { action: "QC_VERIFY" | "QC_REJECT" | "RESUBMIT"; remarks: string }
-  | { action: "DISPATCH"; awbNumber: string; courier: string }
+  | { action: "DISPATCH"; courier: string }
   | { action: "DELIVER" }
   | { action: "CANCEL" | "RTO"; reason: string }
+  | { action: "ADD_AWB"; awbNumber: string; courier: string }
   | { action: "CORRECT_AWB"; awbNumber: string }
+  | { action: "RECORD_ATTEMPT"; reason: string; remarks: string }
   | { action: "EDIT"; changes: Partial<OrderEditValues> }
   | { action: "SET_DELIVERY_DATE"; deliveryDate: string }
   | { action: "CORRECT_DELIVERY_DATE"; deliveryDate: string; reason: string };
 
 /**
- * The request for one action. Status moves are `POST /logistics/orders/:id/<route>`; the
+ * The request for one action. Status moves are `POST /logistics/orders/:id/<route>`. Dispatch
+ * sends no AWB: it is generated after dispatch (client, 2026-11-20) and entered then with
+ * `POST /logistics/orders/:id/awb`, the courier optionally with it. The
  * Manager's two corrections are `PATCH /logistics/orders/:id` (the order's data) and
  * `PATCH /logistics/orders/:id/awb`; Sales' delivery date is
  * `PATCH /logistics/orders/:id/delivery-date`, a `YYYY-MM-DD` day — never null: an order's date
@@ -699,16 +724,23 @@ export function orderActionRequest(
     case "RESUBMIT":
       return post("resubmit", optional("remarks", input.remarks));
     case "DISPATCH":
-      return post("dispatch", {
-        awbNumber: input.awbNumber.trim(),
-        ...optional("courier", input.courier),
-      });
+      return post("dispatch", optional("courier", input.courier));
     case "DELIVER":
       return post("deliver");
     case "CANCEL":
       return post("cancel", { reason: input.reason.trim() });
     case "RTO":
       return post("rto", { reason: input.reason.trim() });
+    case "ADD_AWB":
+      return post("awb", {
+        awbNumber: input.awbNumber.trim(),
+        ...optional("courier", input.courier),
+      });
+    case "RECORD_ATTEMPT":
+      return post("delivery-attempts", {
+        reason: input.reason.trim(),
+        ...optional("remarks", input.remarks),
+      });
     case "CORRECT_AWB":
       return {
         method: "PATCH",
@@ -736,14 +768,14 @@ export function orderActionRequest(
   }
 }
 
-/** The AWB rule both AWB forms check themselves — the backend's: it may not be blank. */
+/** The AWB rule the Add and Correct AWB forms check themselves — the backend's: not blank. */
 export function dispatchAwbError(awbNumber: string): string | undefined {
   return awbNumber.trim()
     ? undefined
     : "Enter the AWB / tracking number — it is required.";
 }
 
-/** A mandatory reason (QC rejection, cancellation, RTO) left blank. */
+/** A mandatory reason (QC rejection, cancellation, RTO, a failed attempt) left blank. */
 export function requiredReasonError(text: string): string | undefined {
   return text.trim() ? undefined : "Enter a reason — it is required.";
 }

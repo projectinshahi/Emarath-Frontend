@@ -14,6 +14,7 @@ import { dateKey, keyBound } from "@/lib/date-time-range";
 import {
   AWB_MAX_LENGTH,
   COURIER_MAX_LENGTH,
+  DELIVERY_ATTEMPT_LIMIT,
   ORDER_ACTION_LABEL,
   QC_REMARKS_MAX_LENGTH,
   REASON_MAX_LENGTH,
@@ -53,7 +54,9 @@ const DONE: Record<OrderAction, string> = {
   EDIT: "updated",
   SET_DELIVERY_DATE: "delivery date updated",
   CORRECT_DELIVERY_DATE: "delivery date corrected",
+  ADD_AWB: "AWB added",
   CORRECT_AWB: "AWB corrected",
+  RECORD_ATTEMPT: "failed delivery attempt recorded",
   DISPATCH: "dispatched",
   DELIVER: "marked as delivered",
   CANCEL: "cancelled",
@@ -67,9 +70,10 @@ const AWB_TAKEN = /AWB.*already used/i;
  * The order panel's actions (ADR-0085, client clarification of 2026-10-01). It renders exactly
  * the `actions` the backend offered this caller for this order — never working anything out
  * from role or status — and each one sends its backend DTO as it stands: QC's optional approval
- * remarks and mandatory rejection reason, an optional note on a resubmit, an AWB required at
- * dispatch, a mandatory reason for cancel and RTO, the Logistics Manager's two corrections, and
- * Sales' delivery date before QC verifies the order (Phase 2D).
+ * remarks and mandatory rejection reason, an optional note on a resubmit, dispatch with an
+ * optional courier, the AWB entered after dispatch (client, 2026-11-20), a mandatory reason for
+ * cancel and RTO, the Logistics Manager's two corrections, and Sales' delivery date before QC
+ * verifies the order (Phase 2D).
  *
  * The backend stays the authority. A success hands back the order as it now stands, which
  * replaces the panel's copy (new status, new `allowedActions`). A 403, 404 or 409 means the order
@@ -98,6 +102,8 @@ export function LogisticsOrderActions({
   const [awbNumber, setAwbNumber] = useState("");
   const [courier, setCourier] = useState("");
   const [text, setText] = useState("");
+  // A failed attempt's optional note, beside its required reason (`text`).
+  const [remarks, setRemarks] = useState("");
   // The delivery day being chosen, `YYYY-MM-DD`, or "" for none.
   const [deliveryDate, setDeliveryDate] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -110,11 +116,14 @@ export function LogisticsOrderActions({
   }, [open, onDialogChange]);
 
   const label = orderNumberLabel(order.orderNumber);
+  const nextAttempt = order.deliveryAttempts.length + 1;
 
   const begin = (action: OrderAction) => {
     setAwbNumber("");
-    setCourier("");
+    // The AWB entry offers the courier recorded at dispatch, to keep or change.
+    setCourier(action === "ADD_AWB" ? (order.courier ?? "") : "");
     setText("");
+    setRemarks("");
     setDeliveryDate(order.deliveryDate ?? "");
     setFieldError(undefined);
     setOpen(action);
@@ -144,7 +153,7 @@ export function LogisticsOrderActions({
         (error instanceof ApiError && error.messages.join(" · ")) ||
         "Couldn’t update the order — try again.";
       if (
-        (input.action === "DISPATCH" || input.action === "CORRECT_AWB") &&
+        (input.action === "ADD_AWB" || input.action === "CORRECT_AWB") &&
         status === 409 &&
         AWB_TAKEN.test(message)
       ) {
@@ -213,6 +222,21 @@ export function LogisticsOrderActions({
             setAwbNumber(event.target.value);
             if (fieldError) setFieldError(undefined);
           }}
+        />
+      )}
+    </FormField>
+  );
+
+  // `focus` gives it the dialog's first focus where it is the only field (dispatch).
+  const courierField = (focus: boolean) => (
+    <FormField label="Courier" hint="Optional">
+      {(control) => (
+        <Input
+          {...control}
+          value={courier}
+          maxLength={COURIER_MAX_LENGTH}
+          autoFocus={focus}
+          onChange={(event) => setCourier(event.target.value)}
         />
       )}
     </FormField>
@@ -313,12 +337,14 @@ export function LogisticsOrderActions({
         )}
       >
         <div className="flex flex-col gap-4">
-          {/* Describes `resubmit` as built; the second sentence changes with
-              open client question Q10 (snapshot refresh on resubmit). */}
+          {/* Describes `resubmit` as built: the client's answers of 2026-11-20
+              settle Q10 for the resubmit — the lead's corrections are copied. */}
           <p className="text-ink-muted">
-            The same order goes back to QC and the lead returns to Won. QC
-            reviews the order’s details as they were captured — corrections made
-            on the lead are not copied onto the order.
+            The same order goes back to QC and the lead returns to Won. The
+            corrections made on the lead — customer, address, products, amount
+            and payment method — are copied onto the order for QC to review
+            again. The lead must have its Product, QTY and Actual Amount filled
+            in.
           </p>
           {textField("Note", { maxLength: QC_REMARKS_MAX_LENGTH })}
         </div>
@@ -329,9 +355,28 @@ export function LogisticsOrderActions({
         onClose={dismiss}
         title={`Dispatch order ${label}`}
         size="sm"
-        footer={footer("Dispatch", () =>
+        footer={footer(
+          "Dispatch",
+          () => void submit({ action: "DISPATCH", courier }),
+        )}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-ink-muted">
+            The AWB / tracking number is added after dispatch, once the courier
+            has generated it.
+          </p>
+          {courierField(true)}
+        </div>
+      </Modal>
+
+      <Modal
+        open={open === "ADD_AWB"}
+        onClose={dismiss}
+        title={`Add the AWB of order ${label}`}
+        size="sm"
+        footer={footer("Save AWB", () =>
           checked(dispatchAwbError(awbNumber), {
-            action: "DISPATCH",
+            action: "ADD_AWB",
             awbNumber,
             courier,
           }),
@@ -339,16 +384,7 @@ export function LogisticsOrderActions({
       >
         <div className="flex flex-col gap-4">
           {awbField("AWB / Tracking Number")}
-          <FormField label="Courier" hint="Optional">
-            {(control) => (
-              <Input
-                {...control}
-                value={courier}
-                maxLength={COURIER_MAX_LENGTH}
-                onChange={(event) => setCourier(event.target.value)}
-              />
-            )}
-          </FormField>
+          {courierField(false)}
         </div>
       </Modal>
 
@@ -401,6 +437,43 @@ export function LogisticsOrderActions({
           required: true,
           maxLength: REASON_MAX_LENGTH,
         })}
+      </Modal>
+
+      <Modal
+        open={open === "RECORD_ATTEMPT"}
+        onClose={dismiss}
+        title={`Record a failed delivery attempt on order ${label}`}
+        size="sm"
+        footer={footer("Record attempt", () =>
+          checked(requiredReasonError(text), {
+            action: "RECORD_ATTEMPT",
+            reason: text,
+            remarks,
+          }),
+        )}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-ink-muted">
+            This will be attempt {nextAttempt} of {DELIVERY_ATTEMPT_LIMIT}. The
+            order stays Dispatched; a shipment is cancelled after{" "}
+            {DELIVERY_ATTEMPT_LIMIT} failed attempts.
+          </p>
+          {textField("Why the delivery failed", {
+            required: true,
+            maxLength: REASON_MAX_LENGTH,
+          })}
+          <FormField label="Note" hint="Optional">
+            {(control) => (
+              <Textarea
+                {...control}
+                value={remarks}
+                maxLength={QC_REMARKS_MAX_LENGTH}
+                rows={2}
+                onChange={(event) => setRemarks(event.target.value)}
+              />
+            )}
+          </FormField>
+        </div>
       </Modal>
 
       <Modal
