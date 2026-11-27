@@ -48,10 +48,6 @@ import {
 import { LeadFormDrawer } from "@/components/leads/lead-form-drawer";
 import { LeadNoteDrawer } from "@/components/leads/lead-note-drawer";
 import { LeadWhatsappDrawer } from "@/components/leads/lead-whatsapp-drawer";
-import {
-  getLeadWhatsappMessages,
-  type WhatsappMessage,
-} from "@/services/whatsapp-service";
 import { CONVERTED_STATUS } from "@/components/leads/lead-row-actions";
 import { can } from "@/constants/permissions";
 import { ApiError, apiReason } from "@/lib/api-client";
@@ -207,15 +203,6 @@ export function LeadDetailView({
   const [followUpsFailedKey, setFollowUpsFailedKey] = useState<string | null>(
     null,
   );
-  // The Whatsapp Log (DoubleTick S2): the messages Emarath sent this lead, keyed like the
-  // follow-ups so a slow earlier fetch never repaints a newer one.
-  const [waRefresh, setWaRefresh] = useState(0);
-  const waKey = `${id}:${waRefresh}`;
-  const [waLoaded, setWaLoaded] = useState<{
-    key: string;
-    messages: WhatsappMessage[];
-  } | null>(null);
-  const [waFailedKey, setWaFailedKey] = useState<string | null>(null);
   // The Call Log (3CX A1): the lead's calls, keyed the same way.
   const [callsRefresh, setCallsRefresh] = useState(0);
   const callsKey = `${id}:${callsRefresh}`;
@@ -321,25 +308,6 @@ export function LeadDetailView({
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    getLeadWhatsappMessages(id, controller.signal)
-      .then((messages) => {
-        if (active) setWaLoaded({ key: waKey, messages });
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        if (error instanceof DOMException && error.name === "AbortError")
-          return;
-        setWaFailedKey(waKey);
-      });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [id, waKey]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
     fetchLeadCalls(id, controller.signal)
       .then((calls) => {
         if (active) setCallsLoaded({ key: callsKey, calls });
@@ -417,8 +385,6 @@ export function LeadDetailView({
   const followUps =
     followUpsLoaded?.key === followUpsKey ? followUpsLoaded.activities : null;
   const followUpsErrored = followUpsFailedKey === followUpsKey;
-  const waMessages = waLoaded?.key === waKey ? waLoaded.messages : null;
-  const waErrored = waFailedKey === waKey;
   const calls = callsLoaded?.key === callsKey ? callsLoaded.calls : null;
   const callsErrored = callsFailedKey === callsKey;
 
@@ -786,21 +752,7 @@ export function LeadDetailView({
             <LeadDetailSection
               title="Whatsapp Log"
               columns={WHATSAPP_COLUMNS}
-              rows={(waMessages ?? []).map((m) => ({
-                id: m.id,
-                cells: [
-                  formatDateTime(m.sentAt),
-                  m.content ?? m.templateName,
-                  m.sentBy ?? "—",
-                  m.source,
-                  m.failureReason
-                    ? `${m.status} — ${m.failureReason}`
-                    : m.status,
-                ],
-              }))}
-              loading={waMessages === null && !waErrored}
-              errored={waErrored}
-              onRetry={() => setWaRefresh((n) => n + 1)}
+              rows={[]}
               emptyDescription={EMPTY}
               pageSize={3}
             />
@@ -837,7 +789,6 @@ export function LeadDetailView({
           lead={lead}
           onClose={() => setWaOpen(false)}
           onSend={sendWhatsapp}
-          onSent={() => setWaRefresh((n) => n + 1)}
         />
       )}
 
