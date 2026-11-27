@@ -38,7 +38,8 @@ export const EMPTY_CALL_LOG_FILTERS: CallLogFilterState = {
 const CALL_STATUS_OPTIONS: SelectOption[] = [
   { label: "Answered", value: "ANSWERED" },
   { label: "No answer", value: "NO_ANSWER" },
-  { label: "Busy", value: "BUSY" },
+  // 3CX reports no busy calls (client answer Q09.2): listed, but not selectable.
+  { label: "Busy (Not Available)", value: "BUSY", disabled: true },
 ];
 
 const TIME_METRIC_OPTIONS: SelectOption[] = [

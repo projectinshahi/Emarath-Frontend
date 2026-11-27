@@ -35,6 +35,7 @@ const CAPABILITIES: readonly Capability[] = [
   "viewSalesData",
   "writeRecords",
   "useDocuments",
+  "listenCallRecordings",
 ];
 const MODES: readonly (PermissionMode | undefined)[] = [
   undefined,
@@ -93,6 +94,8 @@ const MIS_ENFORCED: Record<Capability, boolean> = {
   beAssignedLeads: false,
   moveLeadPipelines: false,
   deleteRecords: false,
+  // Recordings are Admin and Sales Managers' only (3CX Q11), whatever the mode.
+  listenCallRecordings: false,
 };
 for (const capability of CAPABILITIES) {
   assert.equal(

@@ -72,6 +72,7 @@ import {
   setLeadStatus,
 } from "@/services/leads-row-actions-service";
 import { addLeadTag, removeLeadTag } from "@/services/leads-tags-service";
+import { fetchLeadCalls, type LeadCallRow } from "@/services/calls-service";
 import { formatDateTime, initialsOf } from "@/lib/format";
 
 /** Workpex's shared empty copy, identical under every Details section. */
@@ -103,15 +104,37 @@ const WHATSAPP_COLUMNS = [
   { key: "source", header: "Sent Source" },
   { key: "status", header: "Status" },
 ];
+// The owner's column set for the Call Log (3CX A1 decision P-4, 2026-11-26), replacing the
+// Workpex empty-state headers (Call Date & Time, Call Type, Call Status, Assigned To, Note,
+// Media, Actions). Actions stays empty for now.
 const CALL_COLUMNS = [
-  { key: "startedAt", header: "Call Date & Time" },
-  { key: "type", header: "Call Type" },
-  { key: "status", header: "Call Status" },
-  { key: "assignedTo", header: "Assigned To" },
-  { key: "note", header: "Note" },
-  { key: "media", header: "Media" },
+  { key: "startedAt", header: "Date & Time" },
+  { key: "direction", header: "Direction" },
+  { key: "phone", header: "Phone Number" },
+  { key: "callType", header: "Call Type" },
+  { key: "duration", header: "Duration" },
+  { key: "agent", header: "Agent" },
+  { key: "callNotes", header: "Call Notes" },
   { key: "actions", header: "Actions" },
 ];
+
+/** 3CX's four call types (client answer Q09.3), labelled as the Call Status settings list them. */
+const CALL_TYPE_LABEL: Record<LeadCallRow["callType"], string> = {
+  INBOUND: "INBOUND",
+  MISSED: "MISSED",
+  OUTBOUND: "OUTBOUND",
+  NOT_ANSWERED: "NOT ANSWERED",
+};
+
+/** Talk time as m:ss, or h:mm:ss from an hour up. */
+function formatCallDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = String(seconds % 60).padStart(2, "0");
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${secs}`
+    : `${minutes}:${secs}`;
+}
 
 /**
  * The Lead Detail page (`/leads/{id}`) — the full-page destination reached from the
@@ -119,8 +142,9 @@ const CALL_COLUMNS = [
  * from the four supplied Workpex screenshots and built from real data only (approved
  * scope): the left Basic Info panel and the Notes list use the scoped lead and its
  * timeline; every other Details section (File Attachments, Follow-up/History, Email /
- * WhatsApp / Call logs) rests on the honest Workpex empty state because no per-lead
- * backend feed exists for it yet — none are fabricated (see ADR-0037).
+ * WhatsApp logs) rests on the honest Workpex empty state because no per-lead
+ * backend feed exists for it yet — none are fabricated (see ADR-0037). The Call Log
+ * reads the lead's calls from `GET /leads/:id/calls` (3CX A1).
  *
  * Reuses the list's existing flows for the header actions — WhatsApp, Email, Edit
  * (the shared New Lead form in edit mode), Delete, Add Note — with no duplicate
@@ -192,6 +216,14 @@ export function LeadDetailView({
     messages: WhatsappMessage[];
   } | null>(null);
   const [waFailedKey, setWaFailedKey] = useState<string | null>(null);
+  // The Call Log (3CX A1): the lead's calls, keyed the same way.
+  const [callsRefresh, setCallsRefresh] = useState(0);
+  const callsKey = `${id}:${callsRefresh}`;
+  const [callsLoaded, setCallsLoaded] = useState<{
+    key: string;
+    calls: LeadCallRow[];
+  } | null>(null);
+  const [callsFailedKey, setCallsFailedKey] = useState<string | null>(null);
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [addFileOpen, setAddFileOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -308,6 +340,25 @@ export function LeadDetailView({
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    fetchLeadCalls(id, controller.signal)
+      .then((calls) => {
+        if (active) setCallsLoaded({ key: callsKey, calls });
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        setCallsFailedKey(callsKey);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [id, callsKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
     Promise.all([
       fetchLeadCustomFields(controller.signal).catch(() => []),
       fetchColumnLayout(LEAD_DETAIL_FIELDS_VIEW_KEY, controller.signal).catch(
@@ -368,6 +419,8 @@ export function LeadDetailView({
   const followUpsErrored = followUpsFailedKey === followUpsKey;
   const waMessages = waLoaded?.key === waKey ? waLoaded.messages : null;
   const waErrored = waFailedKey === waKey;
+  const calls = callsLoaded?.key === callsKey ? callsLoaded.calls : null;
+  const callsErrored = callsFailedKey === callsKey;
 
   const notesEvents = notesLoaded?.key === notesKey ? notesLoaded.events : null;
   const notesErrored = notesFailedKey === notesKey;
@@ -755,7 +808,22 @@ export function LeadDetailView({
             <LeadDetailSection
               title="Call Log"
               columns={CALL_COLUMNS}
-              rows={[]}
+              rows={(calls ?? []).map((c) => ({
+                id: c.id,
+                cells: [
+                  formatDateTime(c.startedAt),
+                  c.direction === "INBOUND" ? "Inbound" : "Outbound",
+                  c.phone,
+                  CALL_TYPE_LABEL[c.callType],
+                  formatCallDuration(c.duration),
+                  c.agentName,
+                  c.callNotes ?? "—",
+                  null,
+                ],
+              }))}
+              loading={calls === null && !callsErrored}
+              errored={callsErrored}
+              onRetry={() => setCallsRefresh((n) => n + 1)}
               emptyDescription={EMPTY}
               pageSize={3}
             />

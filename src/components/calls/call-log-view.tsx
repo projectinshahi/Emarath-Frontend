@@ -64,12 +64,25 @@ import {
 } from "./call-log-filter-panel";
 
 /** The quick outcome tabs (CALL-06.1 AC1); All clears the outcome filter. */
-const OUTCOME_TABS: { label: string; value: CallOutcome | null }[] = [
+const OUTCOME_TABS: {
+  label: string;
+  value: CallOutcome | null;
+  /** Set on a tab that stays visible but cannot be used, with the reason it shows. */
+  notAvailable?: string;
+}[] = [
   { label: "All", value: null },
   { label: "Answered", value: "ANSWERED" },
   { label: "No answer", value: "NO_ANSWER" },
-  { label: "Busy", value: "BUSY" },
+  // 3CX reports no busy calls (client answer Q09.2, 2026-11-26): the tab stays, disabled.
+  {
+    label: "Busy",
+    value: "BUSY",
+    notAvailable: "Not Available: 3CX does not report busy calls",
+  },
 ];
+
+const OUTCOME_TAB_CLASS =
+  "focus-ring h-control-sm rounded-full px-3 text-sm font-medium transition-colors duration-(--duration-shell) ease-shell";
 
 const OUTCOME: Record<CallOutcome, { label: string; className: string }> = {
   ANSWERED: { label: "ANSWERED", className: "text-ink" },
@@ -107,6 +120,11 @@ type RowContext = {
   pendingFlagId: string | null;
   /** False for a read-only viewer (MIS, R1): Flag, Add note and Add follow-up write, so they go. */
   canWrite: boolean;
+  /**
+   * Whether the viewer may hear recordings (3CX Q11: Admin and Sales Managers). The server
+   * sends nobody else a link; this only words the disabled control for them.
+   */
+  canListen: boolean;
 };
 
 const ACTION_CLASS =
@@ -297,7 +315,13 @@ function buildColumns(ctx: RowContext): TableColumn<CallLogRow>[] {
           {/* Disabled, not hidden: the reference greys this control on a row with
               no recording, and every call here has one only once 3CX supplies it. */}
           <Tooltip
-            content={row.audioUrl ? "Download recording" : "No recording"}
+            content={
+              !ctx.canListen
+                ? "Not available for your role"
+                : row.audioUrl
+                  ? "Download recording"
+                  : "No recording"
+            }
           >
             {row.audioUrl ? (
               <a
@@ -382,6 +406,11 @@ export function CallLog({ filters }: { filters: CallFilterState }) {
   const { toast } = useToast();
   const { user } = useAuth();
   const canWrite = can(user?.role, "writeRecords", user?.permissionMode);
+  const canListen = can(
+    user?.role,
+    "listenCallRecordings",
+    user?.permissionMode,
+  );
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
@@ -520,8 +549,9 @@ export function CallLog({ filters }: { filters: CallFilterState }) {
         onRowAction: (row, action) => void openRowAction(row, action),
         pendingFlagId,
         canWrite,
+        canListen,
       }),
-    [toggleFlag, openRowAction, pendingFlagId, canWrite],
+    [toggleFlag, openRowAction, pendingFlagId, canWrite, canListen],
   );
 
   // Column layout, wired exactly as the Activities list wires it: the same drawer,
@@ -625,6 +655,24 @@ export function CallLog({ filters }: { filters: CallFilterState }) {
           <div className="flex shrink-0 items-center gap-1">
             {OUTCOME_TABS.map((tab) => {
               const activeTab = outcome === tab.value;
+              // aria-disabled rather than disabled: the tab stays focusable, so its reason
+              // is reachable by keyboard too, and a click changes nothing.
+              if (tab.notAvailable) {
+                return (
+                  <Tooltip key={tab.label} content={tab.notAvailable}>
+                    <button
+                      type="button"
+                      aria-disabled="true"
+                      className={cn(
+                        OUTCOME_TAB_CLASS,
+                        "cursor-not-allowed text-ink-subtle opacity-50",
+                      )}
+                    >
+                      {tab.label}
+                    </button>
+                  </Tooltip>
+                );
+              }
               return (
                 <button
                   key={tab.label}
@@ -635,7 +683,7 @@ export function CallLog({ filters }: { filters: CallFilterState }) {
                     setPage(1);
                   }}
                   className={cn(
-                    "focus-ring h-control-sm rounded-full px-3 text-sm font-medium transition-colors duration-(--duration-shell) ease-shell",
+                    OUTCOME_TAB_CLASS,
                     activeTab
                       ? "bg-brand text-ink"
                       : "text-ink-muted hover:bg-canvas hover:text-ink",

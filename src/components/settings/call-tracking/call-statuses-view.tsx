@@ -32,13 +32,12 @@ const MAX_CUSTOM_STATUS_NAME = 60;
 /**
  * Settings → Call Tracking → Call Status.
  *
- * The six provider statuses with the labels this company gives them. The first column is
- * the provider's own status and has no edit control anywhere in the reference — renaming
- * "ANSWERED" to "Connected" changes what the status is *called*, never what the Call model
- * stores, so the Call Dashboard keeps aggregating on the same `CallOutcome` values
- * (ADR-0070).
+ * 3CX's four call types (client answer Q09.3, 2026-11-26; they replaced the six Workpex
+ * statuses) with the labels this company gives them. The first column is the call type
+ * itself and has no edit control — renaming "MISSED" to "Missed call" changes what the type
+ * is *called*, never what the Call model stores (ADR-0070 and its revision).
  *
- * The set is fixed at six, so the page is paged rather than searched or filtered: the
+ * The set is fixed at four, so the page is paged rather than searched or filtered: the
  * reference's footer carries a rows-per-page control and nothing else.
  */
 export function CallStatusesView() {
@@ -81,8 +80,8 @@ export function CallStatusesView() {
 
   const total = rows?.length ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / size));
-  // Six statuses fit one page at every offered size; the slice keeps that honest if the
-  // provider vocabulary ever grows.
+  // Four call types fit one page at every offered size; the slice keeps that honest if the
+  // vocabulary ever grows.
   const shown = (rows ?? []).slice((page - 1) * size, page * size);
 
   const columns: TableColumn<CallStatusRow>[] = [
@@ -182,7 +181,7 @@ export function CallStatusesView() {
                 }}
                 aria-label="Rows per page, Call statuses"
               />
-              {/* Page navigation joins it only once six statuses no longer fit. */}
+              {/* Page navigation joins it only once the call types no longer fit. */}
               {pageCount > 1 && (
                 <Pagination
                   page={page}

@@ -164,3 +164,27 @@ export function fetchCallLog(
   if (filters.flagged) params.set("flagged", "true");
   return apiGet<CallLogResponse>("/calls/log", params, signal);
 }
+
+/** 3CX's four call types (client answer Q09.3), as the API names them. */
+export type CallType = "INBOUND" | "MISSED" | "OUTBOUND" | "NOT_ANSWERED";
+
+/** One call on the Lead Detail page's Call Log. Dates arrive as ISO strings over JSON. */
+export type LeadCallRow = {
+  id: string;
+  startedAt: string;
+  direction: CallDirection;
+  phone: string;
+  callType: CallType;
+  /** Seconds. */
+  duration: number;
+  agentName: string;
+  callNotes: string | null;
+};
+
+/** One lead's calls, newest first (at most 100), for its Call Log (GET /api/leads/:id/calls). */
+export function fetchLeadCalls(
+  leadId: string,
+  signal?: AbortSignal,
+): Promise<LeadCallRow[]> {
+  return apiGet<LeadCallRow[]>(`/leads/${leadId}/calls`, undefined, signal);
+}

@@ -49,6 +49,8 @@ type CardDef = {
   hint: string;
   unit?: string;
   decimals?: number;
+  /** A figure 3CX does not report: the card stays and reads "Not Available" (Q09.2). */
+  notAvailable?: boolean;
 };
 
 const CARDS: CardDef[] = [
@@ -78,7 +80,7 @@ const CARDS: CardDef[] = [
     label: "Unique Calls",
     tone: "danger",
     icon: IconPhone,
-    hint: "Distinct contacts called — three attempts on one lead count once.",
+    hint: "Distinct phone numbers called — every call to the same number counts once, whichever lead it is on.",
   },
   {
     key: "totalCallMinutes",
@@ -133,7 +135,10 @@ const CARDS: CardDef[] = [
     label: "Abandoned Calls",
     tone: "neutral",
     icon: IconPhonePause,
-    hint: "Missed inbound calls that never connected at all — the caller hung up before pickup.",
+    // The API still returns its legacy count; the client chose "Not Available" (Q09.2,
+    // 2026-11-26) because 3CX does not report calls abandoned before pickup.
+    hint: "Not available: 3CX does not report calls abandoned before pickup.",
+    notAvailable: true,
   },
 ];
 
@@ -232,7 +237,11 @@ export function CallSummaryCards({ filters }: { filters: CallFilterState }) {
                 </Tooltip>
               </span>
             }
-            value={formatValue(kpi, card.decimals)}
+            value={
+              card.notAvailable
+                ? "Not Available"
+                : formatValue(kpi, card.decimals)
+            }
             unit={card.unit}
             tone={card.tone}
             icon={card.icon}

@@ -44,6 +44,9 @@ import { USER_ROLES, type UserRole } from "./roles";
  *     except MIS, which is read-only (client PDF §3.8, R1). Each such call is still refused by the
  *     server on its own.
  *   • useDocuments — the Documents area: every role except MIS (not in the client's matrix, Q-DOC).
+ *   • listenCallRecordings — call recordings: Admin and Sales Managers only (client 3CX answer
+ *     Q11, 2026-11-26). The backend sends the recording link to no one else, which is what
+ *     actually enforces it; this only words the control for everyone else.
  *
  * MIS (R1) is the one role whose screens follow the coordinated permission mode (P1, A1): while
  * the session reports `shadow` (as shipped) MIS sees exactly what it saw before R1; only when it
@@ -66,7 +69,8 @@ export type Capability =
   | "deleteRecords"
   | "viewSalesData"
   | "writeRecords"
-  | "useDocuments";
+  | "useDocuments"
+  | "listenCallRecordings";
 
 /** The coordinated permission mode the session reports (P1): `shadow` until activation. */
 export type PermissionMode = "shadow" | "enforce";
@@ -105,6 +109,7 @@ const CAPABILITY_ROLES: Record<Capability, readonly UserRole[]> = {
   viewSalesData: SALES_ROLES,
   writeRecords: USER_ROLES,
   useDocuments: USER_ROLES,
+  listenCallRecordings: MANAGERS_AND_ADMINS,
 };
 
 /** What MIS holds once the coordinated mode enforces (R1); in shadow it holds the map above. */
